@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Entry · Template Mint</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+<style>
+  :root{
+    --ink:#1B2333; --ink-2:#4A5468; --paper:#F6F4EE; --paper-2:#EDE9DE; --card:#fff;
+    --mint:#2FB487; --mint-soft:#E3F6EE; --amber:#F5A623; --amber-soft:#FFF4DF;
+    --coral:#E85D4E; --coral-soft:#FDECEA; --line:rgba(27,35,51,.14); --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Segoe UI',system-ui,-apple-system,'Noto Sans Thai',sans-serif;font-size:14.5px;line-height:1.45;
+    background-image:radial-gradient(circle at 1px 1px,rgba(27,35,51,.05) 1px,transparent 0);background-size:22px 22px}
+  header{position:sticky;top:0;z-index:20;background:var(--ink);color:var(--paper);padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-family:'Courier New',monospace;font-size:19px;margin:0;letter-spacing:-.3px}
+  header .sp{flex:1}
+  .owners{display:flex;gap:6px;flex-wrap:wrap}
+  .owner-btn{border:1.5px solid rgba(246,244,238,.35);background:transparent;color:var(--paper);padding:6px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px}
+  .owner-btn.active{background:var(--mint);border-color:var(--mint);color:#fff;font-weight:600}
+  .hcount{font-size:13px;opacity:.85;white-space:nowrap}
+  .hcount b{font-size:16px;color:#7FE3BF}
+
+  .layout{max-width:1180px;margin:0 auto;padding:22px 16px 90px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.side{order:-1}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 20px 6px;margin-bottom:16px}
+  .card h2{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;margin:0 0 16px;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+  .card h2 .n{background:var(--ink);color:var(--paper);width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;letter-spacing:0}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+  .grid .full{grid-column:1/-1}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .field{margin-bottom:16px;position:relative}
+  label.lb{display:flex;align-items:baseline;gap:6px;font-size:13px;font-weight:600;margin-bottom:6px}
+  label.lb .col{font-family:'Courier New',monospace;font-weight:400;font-size:11px;color:var(--ink-2);opacity:.7}
+  .req{color:var(--coral)}
+  .hint{font-size:12px;color:var(--ink-2);opacity:.75;margin-top:5px}
+  input[type=text],input[type=url],textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;color:var(--ink);background:#FDFCF9;transition:border-color .15s,box-shadow .15s}
+  input:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(27,35,51,.08)}
+  textarea{resize:vertical;min-height:84px;line-height:1.5}
+  textarea.tall{min-height:130px}
+  .row{display:flex;gap:8px;align-items:stretch}
+  .row > input{flex:1}
+  .btn{border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:8px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:#2A3448}
+  .btn.ghost{background:#fff;color:var(--ink)}
+  .btn.ghost:hover{background:var(--paper-2)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink-2)}
+  .mini:hover{border-color:var(--ink);color:var(--ink)}
+  .minis{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1.5px solid var(--line);background:#FDFCF9;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;user-select:none;transition:all .12s}
+  .chip:hover{border-color:var(--ink)}
+  .chip.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .chip small{opacity:.6;font-family:'Courier New',monospace;margin-left:4px}
+  .chip .ord{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--mint);color:#fff;font-size:10.5px;margin-right:5px}
+  .benefit-group{margin-bottom:12px}
+  .benefit-group h4{font-size:12px;margin:0 0 6px;color:var(--ink-2);font-weight:600}
+  .bsel{font-family:'Courier New',monospace;font-size:13px;background:var(--paper-2);border-radius:6px;padding:7px 10px;margin-bottom:12px;word-break:break-all}
+  .bsel.warn{background:var(--amber-soft);color:#7a4b00}
+
+  /* combobox */
+  .combo{position:relative}
+  .combo .list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1.5px solid var(--ink);border-radius:8px;max-height:280px;overflow:auto;z-index:30;display:none;box-shadow:0 8px 24px rgba(27,35,51,.12)}
+  .combo.open .list{display:block}
+  .combo .opt{padding:7px 11px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+  .combo .opt small{font-family:'Courier New',monospace;color:var(--ink-2);opacity:.7;font-size:11.5px;white-space:nowrap}
+  .combo .opt.hi,.combo .opt:hover{background:var(--paper-2)}
+  .combo .opt.parent{font-weight:700}
+  .combo .chosen{margin-top:5px;font-family:'Courier New',monospace;font-size:12px;color:var(--mint)}
+
+  .status{border-radius:8px;padding:9px 12px;font-size:13px;margin-top:8px;display:none}
+  .status.show{display:block}
+  .status.ok{background:var(--mint-soft);color:#13664a}
+  .status.warn{background:var(--amber-soft);color:#7a4b00}
+  .status.bad{background:var(--coral-soft);color:#9a2a1f}
+  .status ul{margin:6px 0 0;padding-left:18px}
+  .status label{display:flex;gap:6px;align-items:center;margin-top:8px;font-weight:600;cursor:pointer}
+
+  .drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;cursor:pointer;background:#FDFCF9;font-size:13px;color:var(--ink-2)}
+  .drop:hover,.drop.over{border-color:var(--ink);background:var(--paper-2)}
+  .logo-prev{display:none;align-items:center;gap:12px;margin-top:10px}
+  .logo-prev.show{display:flex}
+  .logo-prev img{width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .logo-prev .meta{font-size:12.5px;color:var(--ink-2);flex:1;word-break:break-all}
+
+  .side{position:sticky;top:70px}
+  .stat-big{display:flex;gap:10px;margin-bottom:14px}
+  .stat-big > div{flex:1;background:var(--paper-2);border-radius:8px;padding:10px 12px}
+  .stat-big b{display:block;font-size:26px;font-family:'Courier New',monospace;line-height:1.1}
+  .stat-big span{font-size:11.5px;color:var(--ink-2)}
+  .prog{height:10px;background:var(--paper-2);border-radius:999px;overflow:hidden;margin:6px 0 4px}
+  .prog > i{display:block;height:100%;background:var(--mint);width:0;transition:width .4s}
+  .team{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  .team td,.team th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+  .team th{font-size:11px;color:var(--ink-2);font-weight:600;text-transform:uppercase;letter-spacing:.8px}
+  .team td.num,.team th.num{text-align:right;font-family:'Courier New',monospace}
+  .team tr.me td{font-weight:700;color:#13664a}
+  .muted{font-size:12px;color:var(--ink-2);opacity:.8}
+
+  .submitbar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--paper) 30%);padding:18px 0 12px;display:flex;gap:10px;align-items:center}
+  .submitbar .btn{padding:13px 22px;font-size:15px}
+  .submitbar .btn.main{flex:1;background:var(--mint);border-color:var(--mint)}
+  .submitbar .btn.main:hover{background:#27a078}
+  .errs{color:var(--coral);font-size:13px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:50;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.bad{background:var(--coral)}
+  .banner{background:var(--amber-soft);border:1px solid #f0d49a;color:#7a4b00;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13.5px;display:none}
+  .invalid{border-color:var(--coral)!important}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 Job Entry</h1>
+  <div class="owners" id="owners"></div>
+  <div class="sp"></div>
+  <div class="hcount">วันนี้ของฉัน <b id="hMyToday">0</b> · ทั้งทีมวันนี้ <b id="hTeamToday">0</b></div>
+</header>
+
+<div class="layout">
+<main>
+  <div class="banner" id="setupBanner">⚠️ ยังไม่ได้ตั้งค่า <code>SCRIPT_URL</code>: เปิดไฟล์ index.html แล้วใส่ URL ของ Apps Script Web App (ดู README)</div>
+  <div class="banner" id="ownerBanner">👆 เลือกชื่อของคุณที่แถบด้านบนก่อนเริ่มกรอก</div>
+
+  <form id="f" autocomplete="off" novalidate>
+
+  <!-- 1. Link -->
+  <section class="card">
+    <h2><span class="n">1</span> ลิงก์งาน</h2>
+    <div class="field">
+      <label class="lb">Link ที่นำมา <span class="req">*</span> <span class="col">Y</span></label>
+      <div class="row">
+        <input type="url" name="link" id="link" placeholder="https://www.jobthai.com/th/job/...">
+        <button type="button" class="btn" id="btnFetch">⚡ ดึงข้อมูล</button>
+      </div>
+      <div class="hint">วางลิงก์แล้วกด “ดึงข้อมูล” ระบบจะเติมช่องที่หาได้ให้ (ตรวจทานอีกครั้งก่อนบันทึก)</div>
+      <div class="status" id="linkStatus"></div>
+    </div>
+  </section>
+
+  <!-- 2. Company -->
+  <section class="card">
+    <h2><span class="n">2</span> บริษัท</h2>
+    <div class="grid">
+      <div class="field full">
+        <label class="lb">company <span class="req">*</span> <span class="col">X</span></label>
+        <input type="text" name="company" placeholder="ABC (Thailand) Co., Ltd.">
+      </div>
+      <div class="field">
+        <label class="lb">DBD ID <span class="req">*</span> <span class="col">Z</span></label>
+        <div class="row">
+          <input type="text" name="dbd_id" id="dbd" inputmode="numeric" maxlength="20" placeholder="0105xxxxxxxxx">
+          <button type="button" class="btn ghost" id="btnDbd" title="เปิดค้นหาใน DBD DataWarehouse">🔎 DBD</button>
+        </div>
+        <div class="hint" id="dbdHint">เลขทะเบียนนิติบุคคล 13 หลัก</div>
+        <div class="status" id="dbdStatus"></div>
+      </div>
+      <div class="field">
+        <label class="lb">Phone <span class="col">AA</span></label>
+        <input type="text" name="phone" placeholder="02-xxx-xxxx, 08x-xxx-xxxx">
+      </div>
+      <div class="field">
+        <label class="lb">บริษัทไทย / ญี่ปุ่น <span class="req">*</span> <span class="col">AC</span></label>
+        <div class="chips" data-single="company_origin">
+          <button type="button" class="chip" data-v="ไทย">🇹🇭 ไทย</button>
+          <button type="button" class="chip" data-v="ญี่ปุ่น">🇯🇵 ญี่ปุ่น</button>
+        </div>
+      </div>
+      <div class="field full">
+        <label class="lb">โลโก้บริษัท <span class="col">→ Google Drive</span></label>
+        <div class="drop" id="drop">🖼️ ลากไฟล์มาวาง · คลิกเพื่อเลือก · หรือกด Ctrl+V วางรูป<br><span class="muted">PNG / JPG / SVG / WEBP ไม่เกิน 3 MB</span></div>
+        <input type="file" id="logoFile" accept="image/*" hidden>
+        <div class="logo-prev" id="logoPrev">
+          <img id="logoImg" alt="">
+          <div class="meta" id="logoMeta"></div>
+          <button type="button" class="mini" id="logoClear">✕ ลบ</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Position -->
+  <section class="card">
+    <h2><span class="n">3</span> ตำแหน่งงาน</h2>
+    <div class="grid">
+      <div class="field full">
+        <label class="lb">title <span class="req">*</span> <span class="col">B</span></label>
+        <input type="text" name="title" placeholder="Japanese Interpreter">
+      </div>
+      <div class="field full">
+        <label class="lb">job_type <span class="req">*</span> <span class="col">C</span></label>
+        <div class="chips" data-single="job_type" data-codes="job_type"></div>
+      </div>
+      <div class="field full">
+        <label class="lb">category <span class="req">*</span> <span class="col">D</span></label>
+        <div class="combo" data-name="category" data-codes="category" data-ph="พิมพ์ค้นหา เช่น ล่าม, sales, บัญชี"></div>
+      </div>
+      <div class="field full">
+        <label class="lb">work_style <span class="req">*</span> <span class="col">E</span></label>
+        <div class="chips" data-single="work_style" data-codes="work_style"></div>
+      </div>
+      <div class="field">
+        <label class="lb">province <span class="req">*</span> <span class="col">F</span></label>
+        <div class="combo" data-name="province" data-codes="province" data-ph="พิมพ์ค้นหา เช่น ชลบุรี, rayong"></div>
+      </div>
+      <div class="field">
+        <label class="lb">salary_type <span class="req">*</span> <span class="col">G</span></label>
+        <div class="chips" data-single="salary_type" data-codes="salary_type"></div>
+      </div>
+      <div class="field">
+        <label class="lb">salary_min <span class="col">H</span></label>
+        <input type="text" name="salary_min" placeholder="25,000">
+        <div class="minis"><button type="button" class="mini" data-fill="salary_min" data-val="ตามโครงสร้างบริษัท">ตามโครงสร้างบริษัท</button><button type="button" class="mini" data-fill="salary_min" data-val="ไม่ระบุ">ไม่ระบุ</button></div>
+      </div>
+      <div class="field">
+        <label class="lb">salary_max <span class="col">I</span></label>
+        <input type="text" name="salary_max" placeholder="35,000">
+      </div>
+      <div class="field">
+        <label class="lb">hiring_count <span class="col">J</span></label>
+        <input type="text" name="hiring_count" placeholder="1">
+        <div class="minis"><button type="button" class="mini" data-fill="hiring_count" data-val="ไม่ระบุ">ไม่ระบุ</button><button type="button" class="mini" data-fill="hiring_count" data-val="1">1</button><button type="button" class="mini" data-fill="hiring_count" data-val="2">2</button><button type="button" class="mini" data-fill="hiring_count" data-val="3">3</button></div>
+      </div>
+      <div class="field">
+        <label class="lb">required_license <span class="col">P</span></label>
+        <input type="text" name="required_license" placeholder="JLPT N2 or above">
+        <div class="minis">
+          <button type="button" class="mini" data-fill="required_license" data-val="JLPT N1 or above">N1</button>
+          <button type="button" class="mini" data-fill="required_license" data-val="JLPT N2 or above">N2</button>
+          <button type="button" class="mini" data-fill="required_license" data-val="JLPT N3 or above">N3</button>
+          <button type="button" class="mini" data-fill="required_license" data-val="JLPT N4 or above">N4</button>
+          <button type="button" class="mini" data-fill="required_license" data-val="-">-</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Details -->
+  <section class="card">
+    <h2><span class="n">4</span> รายละเอียด</h2>
+    <div class="grid">
+      <div class="field full">
+        <label class="lb">work_detail <span class="col">K</span></label>
+        <textarea name="work_detail" class="tall"></textarea>
+        <div class="minis"><button type="button" class="mini" data-bullet="work_detail">+ ใส่ “- ” หน้าบรรทัด</button></div>
+      </div>
+      <div class="field full">
+        <label class="lb">Requirement <span class="col">W</span></label>
+        <textarea name="requirement"></textarea>
+        <div class="minis"><button type="button" class="mini" data-bullet="requirement">+ ใส่ “- ” หน้าบรรทัด</button></div>
+      </div>
+      <div class="field full">
+        <label class="lb">treatment (สวัสดิการ) <span class="col">O</span></label>
+        <textarea name="treatment"></textarea>
+        <div class="minis"><button type="button" class="mini" data-bullet="treatment">+ ใส่ “- ” หน้าบรรทัด</button><button type="button" class="mini" data-fill="treatment" data-val="ไม่ระบุ">ไม่ระบุ</button></div>
+      </div>
+      <div class="field">
+        <label class="lb">work_time <span class="col">M</span></label>
+        <input type="text" name="work_time" placeholder="Mon - Fri 8.00-17.00">
+      </div>
+      <div class="field">
+        <label class="lb">holiday <span class="col">N</span></label>
+        <input type="text" name="holiday" placeholder="เสาร์-อาทิตย์">
+      </div>
+      <div class="field full">
+        <label class="lb">job_pr <span class="col">L</span></label>
+        <textarea name="job_pr" style="min-height:60px"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Benefits -->
+  <section class="card">
+    <h2><span class="n">5</span> benefits <span class="col" style="text-transform:none;letter-spacing:0;font-family:'Courier New',monospace;font-weight:400">Q · แนะนำประมาณ 5 ตัว</span></h2>
+    <div class="bsel" id="bsel">ยังไม่ได้เลือก</div>
+    <div id="benefits"></div>
+  </section>
+
+  <div class="submitbar">
+    <button type="button" class="btn ghost" id="btnReset">ล้างฟอร์ม</button>
+    <button type="submit" class="btn main" id="btnSubmit">💾 บันทึกลง Template Mint</button>
+  </div>
+  <div class="errs" id="errs"></div>
+  </form>
+</main>
+
+<aside class="side">
+  <section class="card">
+    <h2>📊 ยอดของฉัน</h2>
+    <div class="stat-big">
+      <div><b id="sMyToday">0</b><span>วันนี้</span></div>
+      <div><b id="sMyTotal">0</b><span>ทั้งหมดในแท็บ</span></div>
+    </div>
+    <div class="muted" id="sGoalTxt">เป้า 0 / 50</div>
+    <div class="prog"><i id="sGoalBar"></i></div>
+    <table class="team">
+      <thead><tr><th>ทีม</th><th class="num">วันนี้</th><th class="num">ทั้งหมด</th></tr></thead>
+      <tbody id="sTeam"></tbody>
+      <tfoot><tr><td><b>รวม</b></td><td class="num" id="sTeamToday">0</td><td class="num" id="sTeamTotal">0</td></tr></tfoot>
+    </table>
+    <p class="muted" id="sUpdated" style="margin:10px 0 14px">กำลังโหลด…</p>
+  </section>
+  <section class="card">
+    <h2>📝 บันทึกล่าสุดของฉัน</h2>
+    <div id="recent" class="muted" style="margin-bottom:14px">ยังไม่มี</div>
+  </section>
+</aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== ตั้งค่า: ใส่ URL ของ Apps Script Web App ======
+const SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const form = $('#f');
+const LS_OWNER = 'mint_owner', LS_DRAFT = 'mint_draft', LS_RECENT = 'mint_recent';
+const configured = /^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
+
+const state = {
+  owner: localStorage.getItem(LS_OWNER) || '',
+  owners: ['Mint', 'Dream', 'Noey', 'Luksorn', 'คนที่ 5'],
+  target: 50, codes: null, single: {}, combos: {}, benefits: [], logo: null, logoUrl: '',
+  dup: { dbd: [], link: [] }, stats: null
+};
+
+// ---------- API ----------
+async function apiGet(params) {
+  const u = SCRIPT_URL + '?' + new URLSearchParams(params).toString();
+  const r = await fetch(u);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'error');
+  return j;
+}
+async function apiPost(body) {
+  // text/plain เพื่อเลี่ยง CORS preflight ของ Apps Script
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = 'toast', bad ? 5000 : 3000);
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- Owner ----------
+function renderOwners() {
+  $('#owners').innerHTML = state.owners.map(o => `<button type="button" class="owner-btn ${o === state.owner ? 'active' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('');
+  $('#ownerBanner').style.display = state.owner ? 'none' : 'block';
+}
+$('#owners').addEventListener('click', e => {
+  const b = e.target.closest('.owner-btn'); if (!b) return;
+  state.owner = b.dataset.o; localStorage.setItem(LS_OWNER, state.owner);
+  renderOwners(); renderStats(); renderRecent();
+});
+
+// ---------- Single-choice chips ----------
+function labelOf(item) { return item.th && item.th !== item.en ? `${item.th}` : item.en; }
+function renderSingles() {
+  $$('[data-single]').forEach(box => {
+    const name = box.dataset.single, codeKey = box.dataset.codes;
+    if (codeKey && state.codes && state.codes[codeKey]) {
+      box.innerHTML = state.codes[codeKey].map(c => `<button type="button" class="chip" data-v="${esc(c.code)}" title="${esc(c.en)}">${esc(labelOf(c))}<small>${esc(c.code)}</small></button>`).join('');
+    }
+    box.onclick = e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      setSingle(name, state.single[name] === b.dataset.v ? '' : b.dataset.v);
+      saveDraft();
+    };
+    setSingle(name, state.single[name] || '');
+  });
+}
+function setSingle(name, v) {
+  state.single[name] = v;
+  const box = $(`[data-single="${name}"]`);
+  if (box) { $$('.chip', box).forEach(c => c.classList.toggle('active', c.dataset.v === v)); box.classList.remove('invalid'); }
+}
+
+// ---------- Combobox ----------
+function makeCombo(el) {
+  const name = el.dataset.name, items = (state.codes && state.codes[el.dataset.codes]) || [];
+  el.innerHTML = `<input type="text" placeholder="${esc(el.dataset.ph || '')}"><div class="list"></div><div class="chosen"></div>`;
+  const input = $('input', el), list = $('.list', el), chosen = $('.chosen', el);
+  let hi = -1, shown = [];
+  const parents = new Set();
+  // หมวดหลัก = รายการที่ th ไม่ใช่ตำแหน่ง (เดาจากชื่อที่มี & หรือ "และ")
+  items.forEach(c => { if (/&| และ |, /.test(c.en) && el.dataset.codes === 'category') parents.add(c.code); });
+  const text = c => `${c.th} ${c.en} ${c.code} ${c.ja || ''}`.toLowerCase();
+  function draw(q) {
+    q = (q || '').toLowerCase().trim();
+    shown = items.filter(c => !q || q.split(/\s+/).every(w => text(c).includes(w))).slice(0, 80);
+    list.innerHTML = shown.map((c, i) => `<div class="opt ${parents.has(c.code) ? 'parent' : ''} ${i === hi ? 'hi' : ''}" data-i="${i}"><span>${esc(c.th)}${c.th !== c.en ? ` <span class="muted">· ${esc(c.en)}</span>` : ''}</span><small>${esc(c.code)}</small></div>`).join('') || '<div class="opt muted">ไม่พบ</div>';
+  }
+  function pick(c) {
+    combo.value = c ? c.code : '';
+    input.value = c ? `${c.th}${c.th !== c.en ? ' · ' + c.en : ''}` : '';
+    chosen.textContent = c ? '✓ ' + c.code : '';
+    el.classList.remove('open'); el.classList.remove('invalid'); input.classList.remove('invalid');
+    saveDraft();
+  }
+  input.addEventListener('focus', () => { hi = -1; draw(''); el.classList.add('open'); input.select(); });
+  input.addEventListener('input', () => { hi = 0; draw(input.value); el.classList.add('open'); });
+  input.addEventListener('keydown', e => {
+    if (!el.classList.contains('open')) return;
+    if (e.key === 'ArrowDown') { hi = Math.min(hi + 1, shown.length - 1); draw(input.value); e.preventDefault(); scrollHi(); }
+    else if (e.key === 'ArrowUp') { hi = Math.max(hi - 1, 0); draw(input.value); e.preventDefault(); scrollHi(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (shown[hi]) pick(shown[hi]); }
+    else if (e.key === 'Escape') { el.classList.remove('open'); }
+  });
+  function scrollHi() { const h = $('.opt.hi', list); h && h.scrollIntoView({ block: 'nearest' }); }
+  list.addEventListener('mousedown', e => { const o = e.target.closest('.opt[data-i]'); if (o) { e.preventDefault(); pick(shown[+o.dataset.i]); } });
+  input.addEventListener('blur', () => setTimeout(() => {
+    el.classList.remove('open');
+    const cur = items.find(c => c.code === combo.value);
+    input.value = cur ? `${cur.th}${cur.th !== cur.en ? ' · ' + cur.en : ''}` : '';
+  }, 120));
+  const combo = { value: '', set: code => pick(items.find(c => c.code === code) || null), el, input };
+  state.combos[name] = combo;
+  return combo;
+}
+
+// ---------- Benefits ----------
+function renderBenefits() {
+  const list = (state.codes && state.codes.benefits) || [];
+  const groups = [
+    ['JA · ภาษา / สวัสดิการหลัก', list.filter(c => c.code.startsWith('JA'))],
+    ['FT · ลักษณะงาน / เงื่อนไข', list.filter(c => !c.code.startsWith('JA'))]
+  ];
+  $('#benefits').innerHTML = groups.map(([t, arr]) => `<div class="benefit-group"><h4>${t}</h4><div class="chips">${arr.map(c =>
+    `<button type="button" class="chip" data-b="${esc(c.code)}" title="${esc(c.en)}">${esc(c.th)}<small>${esc(c.code)}</small></button>`).join('')}</div></div>`).join('');
+  $('#benefits').onclick = e => {
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    const code = b.dataset.b, i = state.benefits.indexOf(code);
+    if (i >= 0) state.benefits.splice(i, 1); else state.benefits.push(code);
+    drawBenefits(); saveDraft();
+  };
+  drawBenefits();
+}
+function drawBenefits() {
+  $$('#benefits [data-b]').forEach(b => {
+    const i = state.benefits.indexOf(b.dataset.b);
+    b.classList.toggle('active', i >= 0);
+    const ord = b.querySelector('.ord'); if (ord) ord.remove();
+    if (i >= 0) b.insertAdjacentHTML('afterbegin', `<span class="ord">${i + 1}</span>`);
+  });
+  const s = state.benefits.join('|'), bs = $('#bsel');
+  bs.textContent = s ? `${s}   (${state.benefits.length} ตัว${state.benefits.length > 5 ? ' · เกิน 5 แล้ว' : ''})` : 'ยังไม่ได้เลือก';
+  bs.classList.toggle('warn', state.benefits.length > 5);
+}
+
+// ---------- Quick fill / bullets ----------
+form.addEventListener('click', e => {
+  const f = e.target.closest('[data-fill]');
+  if (f) { form.elements[f.dataset.fill].value = f.dataset.val; saveDraft(); return; }
+  const b = e.target.closest('[data-bullet]');
+  if (b) {
+    const ta = form.elements[b.dataset.bullet];
+    ta.value = ta.value.split('\n').map(l => l.trim() ? (/^[-•*]\s?/.test(l.trim()) ? '- ' + l.trim().replace(/^[-•*]\s?/, '') : '- ' + l.trim()) : l).join('\n');
+    saveDraft();
+  }
+});
+
+// ---------- DBD ----------
+function normDbd(v) { return String(v || '').replace(/\D/g, ''); }
+function validDbd(d) {
+  if (!/^\d{13}$/.test(d)) return false;
+  let t = 0; for (let i = 0; i < 12; i++) t += +d[i] * (13 - i);
+  return (11 - t % 11) % 10 === +d[12];
+}
+const dbdIn = $('#dbd');
+dbdIn.addEventListener('input', () => {
+  const d = normDbd(dbdIn.value), hint = $('#dbdHint');
+  dbdIn.classList.remove('invalid');
+  if (!d) { hint.textContent = 'เลขทะเบียนนิติบุคคล 13 หลัก'; showStatus('dbdStatus'); return; }
+  if (d.length < 13) { hint.textContent = `${d.length}/13 หลัก`; showStatus('dbdStatus'); return; }
+  if (!validDbd(d)) { hint.textContent = '❌ เลขไม่ถูกต้อง (checksum ไม่ผ่าน) ตรวจอีกครั้ง'; dbdIn.classList.add('invalid'); showStatus('dbdStatus'); return; }
+  hint.textContent = '✓ รูปแบบเลขถูกต้อง';
+  checkDup('dbd');
+});
+dbdIn.addEventListener('blur', () => { const d = normDbd(dbdIn.value); if (d.length === 13) dbdIn.value = d; });
+$('#btnDbd').onclick = () => {
+  const d = normDbd(dbdIn.value);
+  if (d && navigator.clipboard) navigator.clipboard.writeText(d).then(() => toast('คัดลอกเลข DBD แล้ว วางในช่องค้นหาของ DBD ได้เลย'));
+  window.open('https://datawarehouse.dbd.go.th/', '_blank');
+};
+
+// ---------- Duplicate check ----------
+let dupTimer = {};
+function checkDup(kind) {
+  clearTimeout(dupTimer[kind]);
+  dupTimer[kind] = setTimeout(async () => {
+    if (!configured) return;
+    const params = { action: 'check' };
+    if (kind === 'dbd') params.dbd = normDbd(dbdIn.value); else params.link = $('#link').value.trim();
+    if (!params.dbd && !params.link) return;
+    const box = kind === 'dbd' ? 'dbdStatus' : 'linkStatus';
+    showStatus(box, 'warn', '<span class="spin"></span> กำลังตรวจข้อมูลซ้ำ…');
+    try {
+      const j = await apiGet(params);
+      state.dup[kind] = j.result[kind] || [];
+      drawDup(kind);
+    } catch (err) { showStatus(box, 'warn', 'ตรวจซ้ำไม่สำเร็จ: ' + esc(err.message)); }
+  }, 350);
+}
+function hitList(arr) {
+  return '<ul>' + arr.slice(0, 6).map(h => `<li><b>${esc(h.sheet)}</b> แถว ${h.row} · ${esc(h.owner || '-')} · ${esc(h.date || '')}<br>${esc(h.title || '')} — ${esc(h.company || '')}</li>`).join('') + (arr.length > 6 ? `<li>…อีก ${arr.length - 6} รายการ</li>` : '') + '</ul>';
+}
+function drawDup(kind) {
+  const arr = state.dup[kind];
+  if (kind === 'link') {
+    if (arr.length) showStatus('linkStatus', 'bad', `⛔ ลิงก์นี้ถูกบันทึกไปแล้ว ${arr.length} ครั้ง — บันทึกซ้ำไม่ได้${hitList(arr)}`);
+    else showStatus('linkStatus', 'ok', '✓ ลิงก์นี้ยังไม่มีในชีต');
+  } else {
+    if (arr.length) showStatus('dbdStatus', 'warn', `⚠️ DBD นี้มีในชีตแล้ว ${arr.length} รายการ${hitList(arr)}<label><input type="checkbox" id="allowDbd"> เป็นคนละตำแหน่งงาน ยืนยันบันทึกต่อ</label>`);
+    else showStatus('dbdStatus', 'ok', '✓ DBD นี้ยังไม่มีในชีต');
+  }
+}
+function showStatus(id, cls, html) {
+  const el = $('#' + id);
+  if (!cls) { el.className = 'status'; el.innerHTML = ''; return; }
+  el.className = 'status show ' + cls; el.innerHTML = html;
+}
+$('#link').addEventListener('change', () => { state.dup.link = []; checkDup('link'); });
+$('#link').addEventListener('paste', () => setTimeout(() => { state.dup.link = []; checkDup('link'); }, 50));
+
+// ---------- Auto-fill from link ----------
+$('#btnFetch').onclick = async () => {
+  const url = $('#link').value.trim();
+  if (!/^https?:\/\//i.test(url)) { toast('วางลิงก์ที่ขึ้นต้นด้วย http ก่อน', true); return; }
+  if (!configured) { toast('ยังไม่ได้ตั้งค่า SCRIPT_URL', true); return; }
+  const btn = $('#btnFetch'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> กำลังดึง…';
+  checkDup('link');
+  try {
+    const { data } = await apiGet({ action: 'fetch', url });
+    const filled = applyFetched(data);
+    toast(filled.length ? `เติมให้ ${filled.length} ช่อง: ${filled.join(', ')}` : 'ไม่พบข้อมูลที่เติมได้ — กรุณากรอกเอง', !filled.length);
+  } catch (err) {
+    toast('ดึงข้อมูลไม่สำเร็จ: ' + err.message, true);
+  } finally { btn.disabled = false; btn.innerHTML = '⚡ ดึงข้อมูล'; }
+};
+function applyFetched(d) {
+  const filled = [];
+  const textFields = ['title', 'company', 'phone', 'salary_min', 'salary_max', 'hiring_count', 'work_detail', 'work_time', 'treatment', 'requirement', 'dbd_id'];
+  textFields.forEach(k => {
+    if (d[k] && form.elements[k] && !form.elements[k].value.trim()) { form.elements[k].value = d[k]; filled.push(k); }
+  });
+  ['job_type', 'work_style', 'salary_type'].forEach(k => { if (d[k] && !state.single[k]) { setSingle(k, d[k]); filled.push(k); } });
+  if (d.province && !state.combos.province.value) { state.combos.province.set(d.province); filled.push('province'); }
+  if (d.japanese_hint && !state.single.company_origin) { setSingle('company_origin', 'ญี่ปุ่น'); filled.push('ญี่ปุ่น?'); }
+  if (d.dbd_id) dbdIn.dispatchEvent(new Event('input'));
+  if (d.logoUrl && !state.logo) { setLogoUrl(d.logoUrl); filled.push('logo'); }
+  saveDraft();
+  return filled;
+}
+
+// ---------- Logo ----------
+const drop = $('#drop'), logoFile = $('#logoFile');
+drop.onclick = () => logoFile.click();
+logoFile.onchange = () => logoFile.files[0] && readLogo(logoFile.files[0]);
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; f && readLogo(f); });
+document.addEventListener('paste', e => {
+  if (e.target.matches('input,textarea')) return;
+  const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (it) readLogo(it.getAsFile());
+});
+function readLogo(file) {
+  if (!file.type.startsWith('image/')) { toast('ไฟล์ต้องเป็นรูปภาพ', true); return; }
+  if (file.size > 3 * 1024 * 1024) { toast('ไฟล์ใหญ่เกิน 3 MB', true); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    state.logo = { mime: file.type, data: String(r.result).split(',')[1], name: file.name || 'pasted.png' };
+    state.logoUrl = '';
+    $('#logoImg').src = r.result;
+    $('#logoMeta').textContent = `${state.logo.name} · ${(file.size / 1024).toFixed(0)} KB → จะอัปโหลดเข้า Drive ตอนบันทึก`;
+    $('#logoPrev').classList.add('show');
+  };
+  r.readAsDataURL(file);
+}
+function setLogoUrl(u) {
+  state.logo = null; state.logoUrl = u;
+  $('#logoImg').src = u;
+  $('#logoMeta').textContent = 'โลโก้จากลิงก์ → จะบันทึกเข้า Drive ตอนบันทึก (ถ้าไม่ใช่โลโก้ กด ✕ ลบ)';
+  $('#logoPrev').classList.add('show');
+}
+$('#logoClear').onclick = clearLogo;
+function clearLogo() { state.logo = null; state.logoUrl = ''; logoFile.value = ''; $('#logoPrev').classList.remove('show'); $('#logoImg').removeAttribute('src'); }
+
+// ---------- Draft (กันข้อมูลหายตอนรีเฟรช) ----------
+const TEXT_NAMES = ['link', 'company', 'dbd_id', 'phone', 'title', 'salary_min', 'salary_max', 'hiring_count', 'required_license', 'work_detail', 'requirement', 'treatment', 'work_time', 'holiday', 'job_pr'];
+let draftT;
+function saveDraft() {
+  clearTimeout(draftT);
+  draftT = setTimeout(() => {
+    const d = { single: state.single, benefits: state.benefits, combos: {}, logoUrl: state.logoUrl };
+    TEXT_NAMES.forEach(n => d[n] = form.elements[n].value);
+    Object.keys(state.combos).forEach(k => d.combos[k] = state.combos[k].value);
+    localStorage.setItem(LS_DRAFT, JSON.stringify(d));
+  }, 300);
+}
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_DRAFT) || 'null'); if (!d) return;
+    TEXT_NAMES.forEach(n => { if (d[n]) form.elements[n].value = d[n]; });
+    Object.entries(d.single || {}).forEach(([k, v]) => setSingle(k, v));
+    state.benefits = d.benefits || []; drawBenefits();
+    Object.entries(d.combos || {}).forEach(([k, v]) => v && state.combos[k] && state.combos[k].set(v));
+    if (d.logoUrl) setLogoUrl(d.logoUrl);
+    if (normDbd(d.dbd_id).length === 13) dbdIn.dispatchEvent(new Event('input'));
+    if (d.link) checkDup('link');
+  } catch (e) {}
+}
+form.addEventListener('input', saveDraft);
+
+function resetForm() {
+  form.reset();
+  Object.keys(state.single).forEach(k => setSingle(k, ''));
+  Object.values(state.combos).forEach(c => c.set(''));
+  state.benefits = []; drawBenefits();
+  clearLogo(); state.dup = { dbd: [], link: [] };
+  showStatus('linkStatus'); showStatus('dbdStatus'); $('#dbdHint').textContent = 'เลขทะเบียนนิติบุคคล 13 หลัก';
+  $('#errs').textContent = ''; $$('.invalid').forEach(x => x.classList.remove('invalid'));
+  localStorage.removeItem(LS_DRAFT);
+}
+$('#btnReset').onclick = () => { if (confirm('ล้างข้อมูลในฟอร์มทั้งหมด?')) resetForm(); };
+
+// ---------- Validate & submit ----------
+function collect() {
+  const data = {};
+  TEXT_NAMES.forEach(n => data[n] = form.elements[n].value.trim());
+  data.dbd_id = normDbd(data.dbd_id);
+  Object.assign(data, {
+    job_type: state.single.job_type || '', work_style: state.single.work_style || '', salary_type: state.single.salary_type || '',
+    company_origin: state.single.company_origin || '',
+    category: state.combos.category.value, province: state.combos.province.value,
+    benefits: state.benefits.join('|'), owner: state.owner
+  });
+  return data;
+}
+function validate(d) {
+  const errs = [];
+  $$('.invalid').forEach(x => x.classList.remove('invalid'));
+  const need = (ok, msg, el) => { if (!ok) { errs.push(msg); el && el.classList.add('invalid'); } };
+  need(state.owner, 'เลือกชื่อผู้กรอกที่แถบด้านบน');
+  need(d.link, 'Link ที่นำมา', form.elements.link);
+  need(d.company, 'company', form.elements.company);
+  need(d.title, 'title', form.elements.title);
+  need(d.dbd_id && validDbd(d.dbd_id), 'DBD ID (13 หลัก ถูกต้อง)', dbdIn);
+  need(d.company_origin, 'บริษัทไทย / ญี่ปุ่น', $('[data-single="company_origin"]'));
+  need(d.job_type, 'job_type', $('[data-single="job_type"]'));
+  need(d.category, 'category', state.combos.category.input);
+  need(d.work_style, 'work_style', $('[data-single="work_style"]'));
+  need(d.province, 'province', state.combos.province.input);
+  need(d.salary_type, 'salary_type', $('[data-single="salary_type"]'));
+  if (state.dup.link.length) errs.push('ลิงก์นี้มีในชีตแล้ว');
+  if (state.dup.dbd.length && !$('#allowDbd')?.checked) errs.push('DBD ซ้ำ — ติ๊กยืนยันว่าเป็นคนละตำแหน่งก่อน');
+  return errs;
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!configured) { toast('ยังไม่ได้ตั้งค่า SCRIPT_URL', true); return; }
+  const data = collect();
+  const errs = validate(data);
+  if (errs.length) { $('#errs').innerHTML = 'กรุณาตรวจ: ' + errs.map(esc).join(' · '); toast('ยังกรอกไม่ครบ', true); $('.invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (state.benefits.length > 5 && !confirm(`benefits เลือกไว้ ${state.benefits.length} ตัว (แนะนำ ~5) บันทึกต่อ?`)) return;
+  $('#errs').textContent = '';
+  const btn = $('#btnSubmit'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> กำลังบันทึก…';
+  try {
+    const j = await apiPost({ action: 'submit', data, logo: state.logo, logoUrl: state.logoUrl, allowDbdDuplicate: !!$('#allowDbd')?.checked });
+    if (!j.ok) {
+      if (j.duplicate) { state.dup = j.duplicate; drawDup('link'); drawDup('dbd'); }
+      throw new Error(j.error || 'บันทึกไม่สำเร็จ');
+    }
+    addRecent({ id: j.company_id, title: data.title, company: data.company, row: j.row, t: Date.now(), owner: state.owner });
+    if (j.stats) { state.stats = j.stats; renderStats(); }
+    let msg = `✅ บันทึกแล้ว · company_id ${j.company_id} · แถว ${j.row}`;
+    if (j.logo && j.logo.error) msg += ` (โลโก้ไม่สำเร็จ: ${j.logo.error})`;
+    else if (j.logo) msg += ' · โลโก้เข้า Drive แล้ว';
+    toast(msg, !!(j.logo && j.logo.error));
+    resetForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#link').focus();
+  } catch (err) {
+    toast('❌ ' + err.message, true); $('#errs').textContent = err.message;
+  } finally { btn.disabled = false; btn.innerHTML = '💾 บันทึกลง Template Mint'; }
+});
+
+// ---------- Stats ----------
+function renderStats() {
+  const s = state.stats; if (!s) return;
+  const me = s.byOwner[state.owner] || { today: 0, total: 0 };
+  $('#sMyToday').textContent = me.today; $('#sMyTotal').textContent = me.total;
+  $('#hMyToday').textContent = me.today; $('#hTeamToday').textContent = s.todayTotal;
+  $('#sGoalTxt').textContent = `company_id ถัดไป: ${me.total + 1} · เป้า ${me.total} / ${state.target}`;
+  $('#sGoalBar').style.width = Math.min(100, me.total / state.target * 100) + '%';
+  const names = [...new Set([...state.owners, ...Object.keys(s.byOwner)])];
+  $('#sTeam').innerHTML = names.map(o => { const v = s.byOwner[o] || { today: 0, total: 0 }; return `<tr class="${o === state.owner ? 'me' : ''}"><td>${esc(o)}</td><td class="num">${v.today}</td><td class="num">${v.total}</td></tr>`; }).join('');
+  $('#sTeamToday').textContent = s.todayTotal; $('#sTeamTotal').textContent = s.total;
+  $('#sUpdated').textContent = `วันที่ ${s.today} · อัปเดต ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+}
+async function refreshStats() {
+  if (!configured) return;
+  try { const j = await apiGet({ action: 'stats' }); state.stats = j.stats; renderStats(); } catch (e) {}
+}
+function addRecent(r) {
+  const a = JSON.parse(localStorage.getItem(LS_RECENT) || '[]'); a.unshift(r);
+  localStorage.setItem(LS_RECENT, JSON.stringify(a.slice(0, 30))); renderRecent();
+}
+function renderRecent() {
+  const a = JSON.parse(localStorage.getItem(LS_RECENT) || '[]').filter(r => !r.owner || r.owner === state.owner).slice(0, 8);
+  $('#recent').innerHTML = a.length ? a.map(r => `<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>#${esc(r.id)}</b> ${esc(r.title)}<br><span>${esc(r.company)} · แถว ${r.row} · ${new Date(r.t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') : 'ยังไม่มี';
+}
+
+// ---------- Init ----------
+async function init() {
+  renderOwners(); renderRecent();
+  if (!configured) {
+    $('#setupBanner').style.display = 'block';
+    state.codes = FALLBACK_CODES;
+  } else {
+    try {
+      const j = await apiGet({ action: 'init' });
+      state.codes = j.codes; state.owners = j.owners || state.owners; state.target = j.target || 50; state.stats = j.stats;
+    } catch (err) { toast('โหลดรายการจากชีตไม่สำเร็จ: ' + err.message, true); state.codes = FALLBACK_CODES; }
+  }
+  renderOwners(); renderSingles(); renderBenefits();
+  $$('.combo').forEach(makeCombo);
+  loadDraft(); renderStats();
+  setInterval(refreshStats, 60000);
+}
+// ใช้ตอนยังไม่ได้เชื่อม Apps Script (ตัวจริงโหลดจากแท็บ "Code งาน")
+const FALLBACK_CODES = {
+  job_type: [{ code: 'mid', en: 'Mid-career', th: 'ผู้มีประสบการณ์' }, { code: 'fresh', en: 'New graduate', th: 'นักศึกษาจบใหม่' }, { code: 'part_time', en: 'Part-time', th: 'พาร์ทไทม์' }, { code: 'internship', en: 'Internship', th: 'ฝึกงาน' }],
+  work_style: [{ code: 'IF01', en: 'Full-time', th: 'พนักงานประจำ' }, { code: 'IF02', en: 'Contract', th: 'พนักงานสัญญาจ้าง' }, { code: 'IF03', en: 'Dispatch', th: 'พนักงานสัญญาจ้างชั่วคราว' }, { code: 'IF04', en: 'Part-time', th: 'พาร์ตไทม์' }, { code: 'IF05', en: 'Freelance', th: 'ฟรีแลนซ์' }, { code: 'IF07', en: 'Work from home', th: 'Work from home' }, { code: 'IF09', en: 'Hybrid', th: 'ไฮบริด' }],
+  salary_type: [{ code: 'monthly', en: 'Monthly', th: 'รายเดือน' }, { code: 'annual', en: 'Annual', th: 'รายปี' }, { code: 'daily', en: 'Daily', th: 'รายวัน' }, { code: 'project', en: 'Per project', th: 'รายโปรเจกต์' }, { code: 'negotiable', en: 'Negotiable', th: 'ต่อรองได้' }],
+  category: [{ code: 'interpreter', en: 'Interpreter', th: 'ล่าม' }, { code: 'sales', en: 'Sales', th: 'การขาย' }],
+  province: [{ code: 'bangkok', en: 'Bangkok', th: 'กรุงเทพมหานคร' }, { code: 'chonburi', en: 'Chonburi', th: 'ชลบุรี' }],
+  benefits: [{ code: 'JA01', en: 'Japanese language', th: 'ใช้ภาษาญี่ปุ่น' }, { code: 'JA07', en: 'Bonus', th: 'มีโบนัส' }, { code: 'JA08', en: 'Social security', th: 'มีประกันสังคม' }, { code: 'FT-LANG', en: 'Use language skills', th: 'ใช้ทักษะภาษาได้' }]
+};
+init();
+</script>
+</body>
+</html>
