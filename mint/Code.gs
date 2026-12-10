@@ -10,12 +10,21 @@
 // ====== ตั้งค่า ======
 // แท็บรวมที่ทุกคนบันทึกลงที่เดียวกัน (คัดลอกหัวคอลัมน์ / สี / dropdown มาจาก Template Mint)
 const TARGET_SHEET = 'บันทึกรวม';
-// แท็บที่ใช้ตรวจข้อมูลซ้ำ (ตรวจทุกแท็บในรายการนี้)
-const DUP_CHECK_SHEETS = ['บันทึกรวม', 'Template Mint', 'Template Dream', 'Template Noey', 'Template Luksorn'];
+// แท็บที่ใช้ตรวจข้อมูลซ้ำ (ข้อมูลเก่าจาก Template Mint คัดลอกมาไว้ในบันทึกรวมแล้ว)
+const DUP_CHECK_SHEETS = ['บันทึกรวม'];
+// ช่วง company_id ของแต่ละคน: บันทึกใหม่จะลงแถวว่างแถวแรกในช่วงของคนนั้น
+// (แถวที่ = company_id + 1 เพราะแถว 1 เป็นหัวคอลัมน์)
+const OWNER_BLOCKS = {
+  'Dream':   [1, 100],
+  'Noey':    [101, 200],
+  'Luksorn': [201, 300],
+  'Mint':    [301, 400],
+  'frey':    [401, 500]
+};
 // รายชื่อคนทำงาน (ใส่ลงคอลัมน์ Owner)
 const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'frey'];
-// เป้าต่อคน (company_id นับ 1-50)
-const TARGET_PER_OWNER = 50;
+// เป้าต่อคน = ขนาดช่วงของแต่ละคน
+const TARGET_PER_OWNER = 100;
 // โฟลเดอร์ Google Drive เก็บโลโก้ (ใส่ ID ของโฟลเดอร์ ถ้าว่างจะสร้าง "Job Logos" ให้อัตโนมัติ)
 const LOGO_FOLDER_ID = '';
 // แท็บแยกเก็บลิงก์โลโก้ (ไม่แตะลำดับคอลัมน์ของ Template Mint)
@@ -138,7 +147,45 @@ function getStats_() {
     stats.byOwner[o].total++; stats.total++;
     if (isToday) { stats.byOwner[o].today++; stats.todayTotal++; }
   }
+  const slots = readSlots_(sh);
+  Object.keys(stats.byOwner).forEach(function (o) {
+    if (!OWNER_BLOCKS[o]) return;
+    const f = findSlot_(sh, o, slots);
+    stats.byOwner[o].nextId = f.error ? null : f.id;
+    stats.byOwner[o].range = OWNER_BLOCKS[o];
+  });
   return stats;
+}
+
+// ====== ช่องว่างของแต่ละคน ======
+// อ่านคอลัมน์ A (company_id), B (title), AB (Owner) แล้วหา company_id แรกในช่วงที่ยังว่าง
+function readSlots_(sh) {
+  const last = Math.max(sh.getLastRow(), 1);
+  const n = Math.max(last - 1, 0);
+  const map = {}; // company_id -> { row, used }
+  if (n > 0) {
+    const ids = sh.getRange(2, 1, n, 2).getDisplayValues();
+    const owners = sh.getRange(2, COLUMNS.indexOf('owner') + 1, n, 1).getDisplayValues();
+    for (let i = 0; i < n; i++) {
+      const id = parseInt(String(ids[i][0]).trim(), 10);
+      if (!id || map[id]) continue;
+      map[id] = { row: i + 2, used: !!(String(ids[i][1]).trim() || String(owners[i][0]).trim()) };
+    }
+  }
+  return { map: map, last: last };
+}
+function findSlot_(sh, owner, slots) {
+  const b = OWNER_BLOCKS[owner];
+  if (!b) return { error: 'ไม่พบช่วง company_id ของ ' + owner + ' (ตั้งใน OWNER_BLOCKS)' };
+  slots = slots || readSlots_(sh);
+  for (let id = b[0]; id <= b[1]; id++) {
+    const m = slots.map[id];
+    if (m) { if (!m.used) return { id: id, row: m.row }; continue; }
+    // ยังไม่มีแถวของเลขนี้ → ใช้แถว id+1 ถ้าว่างจริง
+    const row = id + 1;
+    if (row > slots.last || !String(sh.getRange(row, 1, 1, 2).getDisplayValues()[0].join('')).trim()) return { id: id, row: row };
+  }
+  return { error: 'ช่วงของ ' + owner + ' (' + b[0] + '-' + b[1] + ') เต็มแล้ว ขยายช่วงได้ที่ OWNER_BLOCKS ใน Code.gs' };
 }
 
 // ====== Submit ======
@@ -163,26 +210,21 @@ function submit_(body) {
     const sh = ss.getSheetByName(TARGET_SHEET);
     const tz = Session.getScriptTimeZone();
 
-    // company_id = ลำดับของ Owner คนนี้ในแท็บ (1, 2, 3 ...)
-    let count = 0;
-    const iOwner = COLUMNS.indexOf('owner') + 1;
-    if (sh.getLastRow() > 1) {
-      sh.getRange(2, iOwner, sh.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) {
-        if (String(r[0]).trim() === owner) count++;
-      });
-    }
+    // หาแถวว่างแถวแรกในช่วงของ Owner คนนี้
+    const slot = findSlot_(sh, owner);
+    if (slot.error) return { ok: false, error: slot.error };
 
     const rec = {};
     COLUMNS.forEach(function (c) { rec[c] = f[c] == null ? '' : String(f[c]); });
     ALWAYS_BLANK.forEach(function (c) { rec[c] = ''; });
-    rec.company_id = String(count + 1);
+    rec.company_id = String(slot.id);
     rec.dbd_id = dbd;
     rec.owner = owner;
     rec.entry_date = Utilities.formatDate(new Date(), tz, 'd/M/yyyy');
 
     const row = COLUMNS.map(function (c) { return rec[c]; });
-    // เขียนลงแถวว่างถัดไป แบบ text ทั้งแถว (กันเลข DBD / 0 นำหน้าหาย)
-    const r = sh.getLastRow() + 1;
+    // เขียนแบบ text ทั้งแถว (กันเลข DBD / 0 นำหน้าหาย)
+    const r = slot.row;
     const range = sh.getRange(r, 1, 1, COLUMNS.length);
     range.setNumberFormat('@');
     range.setValues([row]);

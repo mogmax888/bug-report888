@@ -703,7 +703,8 @@ function renderStats() {
   const me = s.byOwner[state.owner] || { today: 0, total: 0 };
   $('#sMyToday').textContent = me.today; $('#sMyTotal').textContent = me.total;
   $('#hMyToday').textContent = me.today; $('#hTeamToday').textContent = s.todayTotal;
-  $('#sGoalTxt').textContent = `company_id ถัดไป: ${me.total + 1} · เป้า ${me.total} / ${state.target}`;
+  const rng = me.range ? ` (ช่วง ${me.range[0]}-${me.range[1]})` : '';
+  $('#sGoalTxt').textContent = me.nextId === null ? `ช่วงของฉันเต็มแล้ว${rng}` : `company_id ถัดไป: ${me.nextId ?? '-'}${rng} · ${me.total} / ${state.target}`;
   $('#sGoalBar').style.width = Math.min(100, me.total / state.target * 100) + '%';
   const names = [...new Set([...state.owners, ...Object.keys(s.byOwner)])];
   $('#sTeam').innerHTML = names.map(o => { const v = s.byOwner[o] || { today: 0, total: 0 }; return `<tr class="${o === state.owner ? 'me' : ''}"><td>${esc(o)}</td><td class="num">${v.today}</td><td class="num">${v.total}</td></tr>`; }).join('');

@@ -10,12 +10,12 @@ The data-entry page for 5 people. No login: pick your name at the top and start.
 ## Features
 1. **Enter data**: writes to the `บันทึกรวม` tab, columns A–AD in the same order as `Template Mint`. Order is fixed in `COLUMNS` in `Code.gs`, so no column gets shifted
 2. **Pick from the dropdowns**: job_type / work_style / salary_type as buttons; category and province as a search box (type Thai or English). Lists are loaded straight from the `Code งาน` tab
-3. **Count totals**: the right-hand panel shows my count today, my total, progress toward 50, and the whole team's count
+3. **Count totals**: the right-hand panel shows my count today, my total, the next company_id and my progress through my block of 100, and the whole team's count
 4. **Upload a logo to Drive**: drag, drop, pick a file, or Ctrl+V to paste an image. Files are named `DBD_company.png`, and the link goes into a separate tab, `Logo Links` (so the column order isn't touched)
 5. **Paste a link → auto-fill**: the "ดึงข้อมูล" (fetch) button reads the job page's data (JSON-LD JobPosting, used by JobThai, JobsDB, LinkedIn and others) and fills only the empty fields
-- **Duplicate check**: checks the **Link** (blocked) and the **DBD ID** (warning; tick a box if it's a different position at the same company) across the บันทึกรวม, Template Mint / Dream / Noey / Luksorn tabs, both as you type and again when saving (with a lock so two people can't save at the same moment)
+- **Duplicate check**: checks the **Link** (blocked) and the **DBD ID** (warning; tick a box if it's a different position at the same company) in the บันทึกรวม tab (the old data from Template Mint was copied in already), both as you type and again when saving (with a lock so two people can't save at the same moment)
 - Checks the DBD ID's 13-digit checksum to catch typos
-- `company_id` = that Owner's running number (1, 2, 3 …), `วันที่ใส่ข้อมูล` (entry date) = today, and columns R–V (gray) are always left blank
+- `company_id` blocks per person: Dream 1–100, Noey 101–200, Luksorn 201–300, Mint 301–400, frey 401–500. A new entry goes into the first empty row in that person's block, and the block can be changed in `OWNER_BLOCKS` in `Code.gs`, `วันที่ใส่ข้อมูล` (entry date) = today, and columns R–V (gray) are always left blank
 - Auto-saves a draft, so refreshing the page loses nothing
 
 ## Setup (once)
