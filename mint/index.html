@@ -162,6 +162,7 @@
       <div class="field full">
         <label class="lb">company <span class="req">*</span> <span class="col">X</span></label>
         <input type="text" name="company" placeholder="ABC (Thailand) Co., Ltd.">
+        <div class="status" id="jbStatus"></div>
       </div>
       <div class="field">
         <label class="lb">DBD ID <span class="req">*</span> <span class="col">Z</span></label>
@@ -497,8 +498,35 @@ dbdIn.addEventListener('input', () => {
   if (d.length < 13) { hint.textContent = `${d.length}/13 หลัก`; showStatus('dbdStatus'); return; }
   if (!validDbd(d)) { hint.textContent = '❌ เลขไม่ถูกต้อง (checksum ไม่ผ่าน) ตรวจอีกครั้ง'; dbdIn.classList.add('invalid'); showStatus('dbdStatus'); return; }
   hint.textContent = '✓ รูปแบบเลขถูกต้อง';
-  checkDup('dbd');
+  checkDup('dbd'); checkJb();
 });
+
+// ---------- เช็กกับรายชื่อใน jbnavi (เตือนเท่านั้น ไม่บล็อกการบันทึก) ----------
+let jbTimer;
+function checkJb() {
+  clearTimeout(jbTimer);
+  jbTimer = setTimeout(async () => {
+    if (!configured) return;
+    const company = form.elements.company.value.trim();
+    const d = normDbd(dbdIn.value);
+    const dbd = validDbd(d) ? d : '';
+    if (!company && !dbd) { showStatus('jbStatus'); return; }
+    showStatus('jbStatus', 'warn', '<span class="spin"></span> กำลังเช็กกับรายชื่อ jbnavi…');
+    try {
+      const { result } = await apiGet({ action: 'jbnavi', company, dbd });
+      if (!result.total) { showStatus('jbStatus', 'warn', 'แท็บ jbnavi ยังไม่มีรายชื่อบริษัท'); return; }
+      if (!result.hits.length) { showStatus('jbStatus', 'ok', `✓ ไม่พบใน jbnavi (เทียบกับ ${result.total} บริษัท)`); return; }
+      const top = result.hits[0].match;
+      const head = top === 'dbd' ? '⛔ เลข DBD นี้มีใน jbnavi แล้ว'
+        : top === 'name' ? '⛔ ชื่อบริษัทนี้มีใน jbnavi แล้ว'
+        : '⚠️ ชื่อคล้ายกับบริษัทใน jbnavi ตรวจอีกครั้ง';
+      const tag = { dbd: 'DBD ตรง', name: 'ชื่อตรง', similar: 'ชื่อคล้าย' };
+      const list = '<ul>' + result.hits.map(h => `<li><b>${esc(h.company)}</b>${h.alias ? ' · ' + esc(h.alias) : ''}${h.dbd ? ' · ' + esc(h.dbd) : ''} <span class="muted">(${tag[h.match]} · แถว ${h.row})</span>${/^https?:\/\//i.test(h.link) ? ` · <a href="${esc(h.link)}" target="_blank" rel="noopener">เปิดใน jbnavi</a>` : ''}</li>`).join('') + '</ul>';
+      showStatus('jbStatus', top === 'similar' ? 'warn' : 'bad', head + list + '<div class="muted" style="margin-top:4px">เป็นการเตือนเท่านั้น ยังบันทึกได้</div>');
+    } catch (err) { showStatus('jbStatus', 'warn', 'เช็ก jbnavi ไม่สำเร็จ: ' + esc(err.message)); }
+  }, 600);
+}
+form.elements.company.addEventListener('input', checkJb);
 dbdIn.addEventListener('blur', () => { const d = normDbd(dbdIn.value); if (d.length === 13) dbdIn.value = d; });
 $('#btnDbd').onclick = () => {
   const d = normDbd(dbdIn.value);
@@ -612,6 +640,7 @@ function loadDraft() {
     if (d.logoUrl) setLogoUrl(d.logoUrl);
     if (d.editing) setEditing(d.editing);
     if (normDbd(d.dbd_id).length === 13) dbdIn.dispatchEvent(new Event('input'));
+    if (d.company) checkJb();
     if (d.link) checkDup('link');
   } catch (e) {}
 }
@@ -623,7 +652,7 @@ function resetForm() {
   Object.values(state.combos).forEach(c => c.set(''));
   state.benefits = []; drawBenefits();
   clearLogo(); state.dup = { dbd: [], link: [] };
-  showStatus('linkStatus'); showStatus('dbdStatus'); $('#dbdHint').textContent = 'เลขทะเบียนนิติบุคคล 13 หลัก';
+  showStatus('linkStatus'); showStatus('dbdStatus'); showStatus('jbStatus'); clearTimeout(jbTimer); $('#dbdHint').textContent = 'เลขทะเบียนนิติบุคคล 13 หลัก';
   $('#errs').textContent = ''; $$('.invalid').forEach(x => x.classList.remove('invalid'));
   setEditing(null);
   localStorage.removeItem(LS_DRAFT);
@@ -672,6 +701,7 @@ async function startEdit(id) {
     drawBenefits();
     setEditing({ id: d.company_id || id, row: j.row, owner: d.owner, date: d.entry_date });
     if (normDbd(d.dbd_id).length === 13) dbdIn.dispatchEvent(new Event('input'));
+    if (d.company) checkJb();
     if (d.link) checkDup('link');
     saveDraft();
     window.scrollTo({ top: 0, behavior: 'smooth' });
