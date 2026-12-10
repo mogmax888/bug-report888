@@ -140,9 +140,9 @@
       <label class="lb">Link ที่นำมา <span class="req">*</span> <span class="col">Y</span></label>
       <div class="row">
         <input type="url" name="link" id="link" placeholder="https://www.jobthai.com/th/job/...">
-        <button type="button" class="btn" id="btnFetch">⚡ ดึงข้อมูล</button>
+        <button type="button" class="btn" id="btnCheck">🔍 เช็กลิงก์</button>
       </div>
-      <div class="hint">วางลิงก์แล้วกด “ดึงข้อมูล” ระบบจะเติมช่องที่หาได้ให้ (ตรวจทานอีกครั้งก่อนบันทึก)</div>
+      <div class="hint">วางลิงก์แล้วกด “เช็กลิงก์” เพื่อดูว่าลิงก์นี้เคยบันทึกในชีตแล้วหรือยัง (ระบบเช็กให้เองตอนวางลิงก์ด้วย)</div>
       <div class="status" id="linkStatus"></div>
     </div>
   </section>
@@ -506,6 +506,7 @@ function checkDup(kind) {
     if (kind === 'dbd') params.dbd = normDbd(dbdIn.value); else params.link = $('#link').value.trim();
     if (!params.dbd && !params.link) return;
     const box = kind === 'dbd' ? 'dbdStatus' : 'linkStatus';
+    if (kind === 'link' && !/^https?:\/\//i.test(params.link)) { showStatus(box, 'bad', '⛔ ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://'); return; }
     showStatus(box, 'warn', '<span class="spin"></span> กำลังตรวจข้อมูลซ้ำ…');
     try {
       const j = await apiGet(params);
@@ -535,35 +536,14 @@ function showStatus(id, cls, html) {
 $('#link').addEventListener('change', () => { state.dup.link = []; checkDup('link'); });
 $('#link').addEventListener('paste', () => setTimeout(() => { state.dup.link = []; checkDup('link'); }, 50));
 
-// ---------- Auto-fill from link ----------
-$('#btnFetch').onclick = async () => {
+// ---------- Check link (ตรวจว่าลิงก์ซ้ำไหม) ----------
+$('#btnCheck').onclick = () => {
   const url = $('#link').value.trim();
-  if (!/^https?:\/\//i.test(url)) { toast('วางลิงก์ที่ขึ้นต้นด้วย http ก่อน', true); return; }
+  if (!url) { toast('วางลิงก์ก่อน', true); $('#link').focus(); return; }
   if (!configured) { toast('ยังไม่ได้ตั้งค่า SCRIPT_URL', true); return; }
-  const btn = $('#btnFetch'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> กำลังดึง…';
+  state.dup.link = [];
   checkDup('link');
-  try {
-    const { data } = await apiGet({ action: 'fetch', url });
-    const filled = applyFetched(data);
-    toast(filled.length ? `เติมให้ ${filled.length} ช่อง: ${filled.join(', ')}` : 'ไม่พบข้อมูลที่เติมได้ — กรุณากรอกเอง', !filled.length);
-  } catch (err) {
-    toast('ดึงข้อมูลไม่สำเร็จ: ' + err.message, true);
-  } finally { btn.disabled = false; btn.innerHTML = '⚡ ดึงข้อมูล'; }
 };
-function applyFetched(d) {
-  const filled = [];
-  const textFields = ['title', 'company', 'phone', 'salary_min', 'salary_max', 'hiring_count', 'work_detail', 'work_time', 'treatment', 'requirement', 'dbd_id'];
-  textFields.forEach(k => {
-    if (d[k] && form.elements[k] && !form.elements[k].value.trim()) { form.elements[k].value = d[k]; filled.push(k); }
-  });
-  ['job_type', 'work_style', 'salary_type'].forEach(k => { if (d[k] && !state.single[k]) { setSingle(k, d[k]); filled.push(k); } });
-  if (d.province && !state.combos.province.value) { state.combos.province.set(d.province); filled.push('province'); }
-  if (d.japanese_hint && !state.single.company_origin) { setSingle('company_origin', 'ญี่ปุ่น'); filled.push('ญี่ปุ่น?'); }
-  if (d.dbd_id) dbdIn.dispatchEvent(new Event('input'));
-  if (d.logoUrl && !state.logo) { setLogoUrl(d.logoUrl); filled.push('logo'); }
-  saveDraft();
-  return filled;
-}
 
 // ---------- Logo ----------
 const drop = $('#drop'), logoFile = $('#logoFile');
