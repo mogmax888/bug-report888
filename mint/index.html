@@ -112,6 +112,13 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.bad{background:var(--coral)}
   .banner{background:var(--amber-soft);border:1px solid #f0d49a;color:#7a4b00;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13.5px;display:none}
+  .banner.edit{background:#E8F0FE;border-color:#b6cdf7;color:#1d3f7a;display:none;align-items:center;gap:10px;flex-wrap:wrap}
+  .banner.edit.show{display:flex}
+  .banner.edit b{font-size:14.5px}
+  .rec{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start}
+  .rec > div{flex:1;min-width:0}
+  .editbox{display:flex;gap:6px;margin:4px 0 14px}
+  .editbox input{flex:1;min-width:0;padding:7px 9px!important;font-size:13px!important}
   .invalid{border-color:var(--coral)!important}
   .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -130,6 +137,7 @@
 <main>
   <div class="banner" id="setupBanner">⚠️ ยังไม่ได้ตั้งค่า <code>SCRIPT_URL</code>: เปิดไฟล์ index.html แล้วใส่ URL ของ Apps Script Web App (ดู README)</div>
   <div class="banner" id="ownerBanner">👆 เลือกชื่อของคุณที่แถบด้านบนก่อนเริ่มกรอก</div>
+  <div class="banner edit" id="editBanner"><span>✏️ กำลังแก้ไข <b id="editTxt"></b></span><span style="flex:1"></span><button type="button" class="mini" id="btnCancelEdit">ยกเลิกการแก้ไข</button></div>
 
   <form id="f" autocomplete="off" novalidate>
 
@@ -140,9 +148,9 @@
       <label class="lb">Link ที่นำมา <span class="req">*</span> <span class="col">Y</span></label>
       <div class="row">
         <input type="url" name="link" id="link" placeholder="https://www.jobthai.com/th/job/...">
-        <button type="button" class="btn" id="btnFetch">⚡ ดึงข้อมูล</button>
+        <button type="button" class="btn" id="btnCheck">🔍 เช็กลิงก์</button>
       </div>
-      <div class="hint">วางลิงก์แล้วกด “ดึงข้อมูล” ระบบจะเติมช่องที่หาได้ให้ (ตรวจทานอีกครั้งก่อนบันทึก)</div>
+      <div class="hint">วางลิงก์แล้วกด “เช็กลิงก์” เพื่อดูว่าลิงก์นี้เคยบันทึกในชีตแล้วหรือยัง (ระบบเช็กให้เองตอนวางลิงก์ด้วย)</div>
       <div class="status" id="linkStatus"></div>
     </div>
   </section>
@@ -311,7 +319,9 @@
   </section>
   <section class="card">
     <h2>📝 บันทึกล่าสุดของฉัน</h2>
-    <div id="recent" class="muted" style="margin-bottom:14px">ยังไม่มี</div>
+    <div id="recent" class="muted" style="margin-bottom:12px">ยังไม่มี</div>
+    <div class="muted">แก้ไขรายการอื่น (ใส่ company_id)</div>
+    <div class="editbox"><input type="text" id="editId" inputmode="numeric" placeholder="เช่น 12"><button type="button" class="btn ghost" id="btnOpenEdit">✏️ แก้ไข</button></div>
   </section>
 </aside>
 </div>
@@ -330,9 +340,9 @@ const configured = /^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
 
 const state = {
   owner: localStorage.getItem(LS_OWNER) || '',
-  owners: ['Mint', 'Dream', 'Noey', 'Luksorn', 'frey'],
+  owners: ['Mint', 'Dream', 'Noey', 'Luksorn', 'Frey'],
   target: 50, codes: null, single: {}, combos: {}, benefits: [], logo: null, logoUrl: '',
-  dup: { dbd: [], link: [] }, stats: null
+  dup: { dbd: [], link: [] }, stats: null, editing: null
 };
 
 // ---------- API ----------
@@ -504,8 +514,10 @@ function checkDup(kind) {
     if (!configured) return;
     const params = { action: 'check' };
     if (kind === 'dbd') params.dbd = normDbd(dbdIn.value); else params.link = $('#link').value.trim();
+    if (state.editing) params.exclude = state.editing.row;
     if (!params.dbd && !params.link) return;
     const box = kind === 'dbd' ? 'dbdStatus' : 'linkStatus';
+    if (kind === 'link' && !/^https?:\/\//i.test(params.link)) { showStatus(box, 'bad', '⛔ ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://'); return; }
     showStatus(box, 'warn', '<span class="spin"></span> กำลังตรวจข้อมูลซ้ำ…');
     try {
       const j = await apiGet(params);
@@ -521,10 +533,10 @@ function drawDup(kind) {
   const arr = state.dup[kind];
   if (kind === 'link') {
     if (arr.length) showStatus('linkStatus', 'bad', `⛔ ลิงก์นี้ถูกบันทึกไปแล้ว ${arr.length} ครั้ง — บันทึกซ้ำไม่ได้${hitList(arr)}`);
-    else showStatus('linkStatus', 'ok', '✓ ลิงก์นี้ยังไม่มีในชีต');
+    else showStatus('linkStatus', 'ok', state.editing ? '✓ ลิงก์นี้ไม่ซ้ำกับแถวอื่น' : '✓ ลิงก์นี้ยังไม่มีในชีต');
   } else {
     if (arr.length) showStatus('dbdStatus', 'warn', `⚠️ DBD นี้มีในชีตแล้ว ${arr.length} รายการ${hitList(arr)}<label><input type="checkbox" id="allowDbd"> เป็นคนละตำแหน่งงาน ยืนยันบันทึกต่อ</label>`);
-    else showStatus('dbdStatus', 'ok', '✓ DBD นี้ยังไม่มีในชีต');
+    else showStatus('dbdStatus', 'ok', state.editing ? '✓ DBD นี้ไม่ซ้ำกับแถวอื่น' : '✓ DBD นี้ยังไม่มีในชีต');
   }
 }
 function showStatus(id, cls, html) {
@@ -535,35 +547,14 @@ function showStatus(id, cls, html) {
 $('#link').addEventListener('change', () => { state.dup.link = []; checkDup('link'); });
 $('#link').addEventListener('paste', () => setTimeout(() => { state.dup.link = []; checkDup('link'); }, 50));
 
-// ---------- Auto-fill from link ----------
-$('#btnFetch').onclick = async () => {
+// ---------- Check link (ตรวจว่าลิงก์ซ้ำไหม) ----------
+$('#btnCheck').onclick = () => {
   const url = $('#link').value.trim();
-  if (!/^https?:\/\//i.test(url)) { toast('วางลิงก์ที่ขึ้นต้นด้วย http ก่อน', true); return; }
+  if (!url) { toast('วางลิงก์ก่อน', true); $('#link').focus(); return; }
   if (!configured) { toast('ยังไม่ได้ตั้งค่า SCRIPT_URL', true); return; }
-  const btn = $('#btnFetch'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> กำลังดึง…';
+  state.dup.link = [];
   checkDup('link');
-  try {
-    const { data } = await apiGet({ action: 'fetch', url });
-    const filled = applyFetched(data);
-    toast(filled.length ? `เติมให้ ${filled.length} ช่อง: ${filled.join(', ')}` : 'ไม่พบข้อมูลที่เติมได้ — กรุณากรอกเอง', !filled.length);
-  } catch (err) {
-    toast('ดึงข้อมูลไม่สำเร็จ: ' + err.message, true);
-  } finally { btn.disabled = false; btn.innerHTML = '⚡ ดึงข้อมูล'; }
 };
-function applyFetched(d) {
-  const filled = [];
-  const textFields = ['title', 'company', 'phone', 'salary_min', 'salary_max', 'hiring_count', 'work_detail', 'work_time', 'treatment', 'requirement', 'dbd_id'];
-  textFields.forEach(k => {
-    if (d[k] && form.elements[k] && !form.elements[k].value.trim()) { form.elements[k].value = d[k]; filled.push(k); }
-  });
-  ['job_type', 'work_style', 'salary_type'].forEach(k => { if (d[k] && !state.single[k]) { setSingle(k, d[k]); filled.push(k); } });
-  if (d.province && !state.combos.province.value) { state.combos.province.set(d.province); filled.push('province'); }
-  if (d.japanese_hint && !state.single.company_origin) { setSingle('company_origin', 'ญี่ปุ่น'); filled.push('ญี่ปุ่น?'); }
-  if (d.dbd_id) dbdIn.dispatchEvent(new Event('input'));
-  if (d.logoUrl && !state.logo) { setLogoUrl(d.logoUrl); filled.push('logo'); }
-  saveDraft();
-  return filled;
-}
 
 // ---------- Logo ----------
 const drop = $('#drop'), logoFile = $('#logoFile');
@@ -605,7 +596,7 @@ let draftT;
 function saveDraft() {
   clearTimeout(draftT);
   draftT = setTimeout(() => {
-    const d = { single: state.single, benefits: state.benefits, combos: {}, logoUrl: state.logoUrl };
+    const d = { single: state.single, benefits: state.benefits, combos: {}, logoUrl: state.logoUrl, editing: state.editing };
     TEXT_NAMES.forEach(n => d[n] = form.elements[n].value);
     Object.keys(state.combos).forEach(k => d.combos[k] = state.combos[k].value);
     localStorage.setItem(LS_DRAFT, JSON.stringify(d));
@@ -619,6 +610,7 @@ function loadDraft() {
     state.benefits = d.benefits || []; drawBenefits();
     Object.entries(d.combos || {}).forEach(([k, v]) => v && state.combos[k] && state.combos[k].set(v));
     if (d.logoUrl) setLogoUrl(d.logoUrl);
+    if (d.editing) setEditing(d.editing);
     if (normDbd(d.dbd_id).length === 13) dbdIn.dispatchEvent(new Event('input'));
     if (d.link) checkDup('link');
   } catch (e) {}
@@ -633,8 +625,64 @@ function resetForm() {
   clearLogo(); state.dup = { dbd: [], link: [] };
   showStatus('linkStatus'); showStatus('dbdStatus'); $('#dbdHint').textContent = 'เลขทะเบียนนิติบุคคล 13 หลัก';
   $('#errs').textContent = ''; $$('.invalid').forEach(x => x.classList.remove('invalid'));
+  setEditing(null);
   localStorage.removeItem(LS_DRAFT);
 }
+
+// ---------- แก้ไขรายการเดิม ----------
+function setEditing(ed) {
+  state.editing = ed;
+  $('#editBanner').classList.toggle('show', !!ed);
+  if (ed) $('#editTxt').textContent = `company_id ${ed.id} · แถว ${ed.row}${ed.owner ? ' · ' + ed.owner : ''}${ed.date ? ' · ' + ed.date : ''}`;
+  $('#btnSubmit').innerHTML = ed ? `💾 บันทึกการแก้ไข #${esc(ed.id)}` : '💾 บันทึกลงแท็บ บันทึกรวม';
+}
+function formHasData() {
+  return TEXT_NAMES.some(n => form.elements[n].value.trim()) || state.benefits.length || Object.values(state.single).some(Boolean);
+}
+async function startEdit(id) {
+  id = String(id || '').trim();
+  if (!id) { toast('ใส่ company_id ก่อน', true); return; }
+  if (!configured) { toast('ยังไม่ได้ตั้งค่า SCRIPT_URL', true); return; }
+  if (formHasData() && !(state.editing && state.editing.id === id) && !confirm('ข้อมูลที่กรอกค้างในฟอร์มจะถูกแทนที่ ดำเนินการต่อ?')) return;
+  toast('กำลังโหลด company_id ' + id + ' …');
+  try {
+    const j = await apiGet({ action: 'get', id });
+    const d = j.data;
+    resetForm();
+    TEXT_NAMES.forEach(n => { form.elements[n].value = d[n] || ''; });
+    form.elements.dbd_id.value = normDbd(d.dbd_id);
+    const missing = [];
+    ['job_type', 'work_style', 'salary_type'].forEach(k => {
+      const v = String(d[k] || '').trim();
+      const ok = (state.codes[k] || []).some(c => c.code === v);
+      setSingle(k, ok ? v : ''); if (v && !ok) missing.push(`${k}: ${v}`);
+    });
+    const origin = String(d.company_origin || '').trim();
+    setSingle('company_origin', ['ไทย', 'ญี่ปุ่น'].includes(origin) ? origin : '');
+    if (origin && !['ไทย', 'ญี่ปุ่น'].includes(origin)) missing.push(`ไทย/ญี่ปุ่น: ${origin}`);
+    ['category', 'province'].forEach(k => {
+      const v = String(d[k] || '').trim();
+      const ok = (state.codes[k] || []).some(c => c.code === v);
+      state.combos[k].set(ok ? v : ''); if (v && !ok) missing.push(`${k}: ${v}`);
+    });
+    const known = new Set((state.codes.benefits || []).map(c => c.code));
+    const bs = String(d.benefits || '').split('|').map(x => x.trim()).filter(Boolean);
+    state.benefits = [...new Set(bs.filter(b => known.has(b)))];
+    bs.filter(b => !known.has(b)).forEach(b => missing.push(`benefits: ${b}`));
+    drawBenefits();
+    setEditing({ id: d.company_id || id, row: j.row, owner: d.owner, date: d.entry_date });
+    if (normDbd(d.dbd_id).length === 13) dbdIn.dispatchEvent(new Event('input'));
+    if (d.link) checkDup('link');
+    saveDraft();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (missing.length) { $('#errs').textContent = 'ค่าเดิมที่ไม่อยู่ในรายการ (เลือกใหม่): ' + missing.join(' · '); toast('โหลดแล้ว แต่มีบางช่องต้องเลือกใหม่', true); }
+    else toast('โหลด company_id ' + id + ' แล้ว แก้ไขแล้วกดบันทึก');
+  } catch (err) { toast('โหลดไม่สำเร็จ: ' + err.message, true); }
+}
+$('#btnCancelEdit').onclick = () => { if (confirm('ยกเลิกการแก้ไข? ข้อมูลในฟอร์มจะถูกล้าง')) resetForm(); };
+$('#btnOpenEdit').onclick = () => startEdit($('#editId').value);
+$('#editId').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); startEdit($('#editId').value); } });
+$('#recent').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) startEdit(b.dataset.edit); });
 $('#btnReset').onclick = () => { if (confirm('ล้างข้อมูลในฟอร์มทั้งหมด?')) resetForm(); };
 
 // ---------- Validate & submit ----------
@@ -680,21 +728,24 @@ form.addEventListener('submit', async e => {
   $('#errs').textContent = '';
   const btn = $('#btnSubmit'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> กำลังบันทึก…';
   try {
-    const j = await apiPost({ action: 'submit', data, logo: state.logo, logoUrl: state.logoUrl, allowDbdDuplicate: !!$('#allowDbd')?.checked });
+    const ed = state.editing;
+    const j = ed
+      ? await apiPost({ action: 'update', id: ed.id, data, logo: state.logo, allowDbdDuplicate: !!$('#allowDbd')?.checked })
+      : await apiPost({ action: 'submit', data, logo: state.logo, logoUrl: state.logoUrl, allowDbdDuplicate: !!$('#allowDbd')?.checked });
     if (!j.ok) {
       if (j.duplicate) { state.dup = j.duplicate; drawDup('link'); drawDup('dbd'); }
       throw new Error(j.error || 'บันทึกไม่สำเร็จ');
     }
-    addRecent({ id: j.company_id, title: data.title, company: data.company, row: j.row, t: Date.now(), owner: state.owner });
+    addRecent({ id: j.company_id, title: data.title, company: data.company, row: j.row, t: Date.now(), owner: state.owner, edited: !!ed });
     if (j.stats) { state.stats = j.stats; renderStats(); }
-    let msg = `✅ บันทึกแล้ว · company_id ${j.company_id} · แถว ${j.row}`;
+    let msg = ed ? `✅ แก้ไขแล้ว · company_id ${j.company_id} · แถว ${j.row}` : `✅ บันทึกแล้ว · company_id ${j.company_id} · แถว ${j.row}`;
     if (j.logo && j.logo.error) msg += ` (โลโก้ไม่สำเร็จ: ${j.logo.error})`;
     else if (j.logo) msg += ' · โลโก้เข้า Drive แล้ว';
     toast(msg, !!(j.logo && j.logo.error));
     resetForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#link').focus();
   } catch (err) {
     toast('❌ ' + err.message, true); $('#errs').textContent = err.message;
-  } finally { btn.disabled = false; btn.innerHTML = '💾 บันทึกลงแท็บ บันทึกรวม'; }
+  } finally { btn.disabled = false; setEditing(state.editing); }
 });
 
 // ---------- Stats ----------
@@ -715,12 +766,12 @@ async function refreshStats() {
   try { const j = await apiGet({ action: 'stats' }); state.stats = j.stats; renderStats(); } catch (e) {}
 }
 function addRecent(r) {
-  const a = JSON.parse(localStorage.getItem(LS_RECENT) || '[]'); a.unshift(r);
+  const a = JSON.parse(localStorage.getItem(LS_RECENT) || '[]').filter(x => String(x.id) !== String(r.id)); a.unshift(r);
   localStorage.setItem(LS_RECENT, JSON.stringify(a.slice(0, 30))); renderRecent();
 }
 function renderRecent() {
-  const a = JSON.parse(localStorage.getItem(LS_RECENT) || '[]').filter(r => !r.owner || r.owner === state.owner).slice(0, 8);
-  $('#recent').innerHTML = a.length ? a.map(r => `<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>#${esc(r.id)}</b> ${esc(r.title)}<br><span>${esc(r.company)} · แถว ${r.row} · ${new Date(r.t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') : 'ยังไม่มี';
+  const a = JSON.parse(localStorage.getItem(LS_RECENT) || '[]').filter(r => !r.owner || r.owner.toLowerCase() === String(state.owner).toLowerCase()).slice(0, 8);
+  $('#recent').innerHTML = a.length ? a.map(r => `<div class="rec"><div><b>#${esc(r.id)}</b> ${esc(r.title)}<br><span>${esc(r.company)} · แถว ${r.row} · ${r.edited ? 'แก้ไข ' : ''}${new Date(r.t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span></div><button type="button" class="mini" data-edit="${esc(r.id)}" title="กลับไปแก้ไข">✏️ แก้ไข</button></div>`).join('') : 'ยังไม่มี';
 }
 
 // ---------- Init ----------
@@ -735,6 +786,10 @@ async function init() {
       state.codes = j.codes; state.owners = j.owners || state.owners; state.target = j.target || 50; state.stats = j.stats;
     } catch (err) { toast('โหลดรายการจากชีตไม่สำเร็จ: ' + err.message, true); state.codes = FALLBACK_CODES; }
   }
+  // ชื่อที่จำไว้ในเครื่องสะกดต่างกันแค่ตัวพิมพ์เล็ก/ใหญ่ (เช่น frey → Frey) ให้ใช้ชื่อในรายการ
+  const same = state.owners.find(o => o.toLowerCase() === String(state.owner).toLowerCase());
+  if (same && same !== state.owner) { state.owner = same; localStorage.setItem(LS_OWNER, same); }
+  renderRecent();
   renderOwners(); renderSingles(); renderBenefits();
   $$('.combo').forEach(makeCombo);
   loadDraft(); renderStats();
