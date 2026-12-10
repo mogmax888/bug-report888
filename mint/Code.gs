@@ -21,6 +21,8 @@ const LOGO_FOLDER_ID = '';
 // แท็บแยกเก็บลิงก์โลโก้ (ไม่แตะลำดับคอลัมน์ของ Template Mint)
 const LOGO_LOG_SHEET = 'Logo Links';
 const CODE_SHEET = 'Code งาน';
+// แท็บรายชื่อบริษัทที่มีใน jbnavi แล้ว: A company, B DBD ID, C ชื่ออื่น, D ลิงก์ jbnavi
+const JBNAVI_SHEET = 'jbnavi';
 
 // ลำดับคอลัมน์ A..AD ตาม Template Mint / บันทึกรวม — ห้ามสลับ
 const COLUMNS = [
@@ -44,6 +46,7 @@ function doGet(e) {
       case 'stats': return json_({ ok: true, stats: getStats_() });
       case 'check': return json_({ ok: true, result: checkDuplicate_(p.dbd, p.link, p.exclude) });
       case 'get':   return json_(getEntry_(p.id));
+      case 'jbnavi': return json_({ ok: true, result: checkJbnavi_(p.company, p.dbd) });
       case 'fetch': return json_({ ok: true, data: fetchJob_(p.url) });
       default:      return json_({ ok: true, msg: 'Mint Job Entry API' });
     }
@@ -119,6 +122,39 @@ function checkDuplicate_(dbd, link, excludeRow) {
     });
   });
   return res;
+}
+
+// ====== เช็กกับรายชื่อใน jbnavi ======
+// ตัดคำทั่วไปออกก่อนเทียบชื่อ (Co., Ltd. / จำกัด / (Thailand) / ตัวพิมพ์ / เว้นวรรค / เครื่องหมาย)
+function normName_(v) {
+  let s = String(v || '').toLowerCase();
+  s = s.replace(/บริษัท|บจก\.?|บมจ\.?|ห้างหุ้นส่วนจำกัด|หจก\.?|จำกัด|\(?มหาชน\)?|\(?ประเทศไทย\)?/g, ' ');
+  s = s.replace(/\b(co|company|ltd|limited|corporation|corp|inc|public|pcl|plc|thailand|the)\b\.?/g, ' ');
+  return s.replace(/[^0-9a-z\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF]+/g, '');
+}
+// คืนรายการที่ตรง: match = 'dbd' (เลข DBD ตรง) | 'name' (ชื่อตรงกัน) | 'similar' (ชื่อหนึ่งอยู่ในอีกชื่อ)
+function checkJbnavi_(company, dbd) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(JBNAVI_SHEET);
+  const out = { hits: [], total: 0 };
+  if (!sh || sh.getLastRow() < 2) return out;
+  const d = normDbd_(dbd), n = normName_(company);
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues();
+  vals.forEach(function (r, i) {
+    if (!String(r[0]).trim() && !String(r[1]).trim()) return;
+    out.total++;
+    const hit = { row: i + 2, company: r[0], dbd: normDbd_(r[1]), alias: r[2], link: r[3] };
+    if (d.length === 13 && hit.dbd === d) { hit.match = 'dbd'; out.hits.push(hit); return; }
+    if (n.length < 2) return;
+    const names = [normName_(r[0]), normName_(r[2])].filter(function (x) { return x.length >= 2; });
+    if (names.some(function (x) { return x === n; })) { hit.match = 'name'; out.hits.push(hit); return; }
+    if (names.some(function (x) { const a = x.length < n.length ? x : n, b = x.length < n.length ? n : x; return a.length >= 6 && b.indexOf(a) >= 0; })) {
+      hit.match = 'similar'; out.hits.push(hit);
+    }
+  });
+  const rank = { dbd: 0, name: 1, similar: 2 };
+  out.hits.sort(function (a, b) { return rank[a.match] - rank[b.match]; });
+  out.hits = out.hits.slice(0, 10);
+  return out;
 }
 
 // ====== Stats (นับจำนวน) ======
