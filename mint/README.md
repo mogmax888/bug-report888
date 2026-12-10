@@ -1,40 +1,40 @@
 # Job Entry → Google Sheet แท็บ "บันทึกรวม"
 
-The data-entry page for 5 people. No login: pick your name at the top and start. Every entry goes to the same tab, `บันทึกรวม`, which has the same columns as `Template Mint`. The chosen name is remembered on each computer, so after saving or refreshing the page it doesn't need to be picked again.
+หน้าเว็บกรอกข้อมูลงานสำหรับทีม 5 คน ไม่ต้องล็อกอิน แค่กดเลือกชื่อตัวเองที่แถบด้านบนแล้วเริ่มกรอกได้เลย ทุกคนบันทึกลงแท็บเดียวกันคือ `บันทึกรวม` ซึ่งมีคอลัมน์เหมือน `Template Mint` ทุกช่อง หน้าเว็บจำชื่อที่เลือกไว้ในแต่ละเครื่อง บันทึกเสร็จหรือรีเฟรชหน้าแล้วไม่ต้องเลือกใหม่
 
-| File | What it does |
+| ไฟล์ | หน้าที่ |
 |---|---|
-| `index.html` | The data-entry page (hosted on GitHub Pages like report888) |
-| `Code.gs` | The backend (Google Apps Script) that writes to the Sheet / checks for duplicates / uploads logos to Drive / auto-fills from a link |
+| `index.html` | หน้าเว็บกรอกข้อมูล (เปิดผ่าน GitHub Pages แบบเดียวกับ report888) |
+| `Code.gs` | ระบบหลังบ้าน (Google Apps Script) เขียนข้อมูลลงชีต ตรวจข้อมูลซ้ำ อัปโหลดโลโก้เข้า Drive และดึงข้อมูลจากลิงก์ |
 
-## Features
-1. **Enter data**: writes to the `บันทึกรวม` tab, columns A–AD in the same order as `Template Mint`. Order is fixed in `COLUMNS` in `Code.gs`, so no column gets shifted
-2. **Pick from the dropdowns**: job_type / work_style / salary_type as buttons; category and province as a search box (type Thai or English). Lists are loaded straight from the `Code งาน` tab
-3. **Count totals**: the right-hand panel shows my count today, my total, the team's next company_id, and my progress toward 100, and the whole team's count
-4. **Upload a logo to Drive**: drag, drop, pick a file, or Ctrl+V to paste an image. Files are named `DBD_company.png`, and the link goes into a separate tab, `Logo Links` (so the column order isn't touched)
-5. **Paste a link → auto-fill**: the "ดึงข้อมูล" (fetch) button reads the job page's data (JSON-LD JobPosting, used by JobThai, JobsDB, LinkedIn and others) and fills only the empty fields
-- **Duplicate check**: checks the **Link** (blocked) and the **DBD ID** (warning; tick a box if it's a different position at the same company) in the บันทึกรวม tab (the old data from Template Mint was copied in already), both as you type and again when saving (with a lock so two people can't save at the same moment)
-- Checks the DBD ID's 13-digit checksum to catch typos
-- `company_id` runs in one sequence for the whole team (1, 2, 3 … whoever saves). A new entry goes into the row after the latest entry; rows that already hold partial data (for example only a DBD ID) are skipped, never overwritten
-- Auto-saves a draft, so refreshing the page loses nothing
+## ความสามารถ
+1. **กรอกข้อมูล**: บันทึกลงแท็บ `บันทึกรวม` คอลัมน์ A–AD เรียงตาม `Template Mint` ลำดับคอลัมน์ล็อกไว้ใน `COLUMNS` ของ `Code.gs` จึงไม่มีการสลับคอลัมน์
+2. **เลือกตาม dropdown**: job_type / work_style / salary_type เป็นปุ่มกด ส่วน category กับ province เป็นช่องพิมพ์ค้นหา (พิมพ์ไทยหรืออังกฤษก็ได้) รายการทั้งหมดโหลดจากแท็บ `Code งาน`
+3. **นับจำนวน**: แถบด้านขวาแสดงยอดของฉันวันนี้ ยอดรวมของฉัน company_id ถัดไปของทีม ความคืบหน้าเทียบเป้า 100 และยอดของทั้งทีม
+4. **อัปโหลดโลโก้เข้า Drive**: ลากไฟล์มาวาง คลิกเลือกไฟล์ หรือกด Ctrl+V วางรูป ไฟล์จะชื่อ `DBD_ชื่อบริษัท.png` ส่วนลิงก์โลโก้เก็บในแท็บแยกชื่อ `Logo Links` (ลำดับคอลัมน์ของแท็บบันทึกรวมไม่เปลี่ยน)
+5. **วางลิงก์แล้วเติมให้อัตโนมัติ**: ปุ่ม "ดึงข้อมูล" อ่านข้อมูลจากหน้าประกาศงาน (JSON-LD JobPosting ที่ JobThai, JobsDB, LinkedIn และเว็บอื่นๆ ใช้) แล้วเติมให้เฉพาะช่องที่ยังว่าง
+- **ตรวจข้อมูลซ้ำ**: ตรวจ **ลิงก์** (ซ้ำแล้วบันทึกไม่ได้) และ **เลข DBD** (ขึ้นเตือน ถ้าเป็นคนละตำแหน่งในบริษัทเดียวกันให้ติ๊กยืนยันแล้วบันทึกต่อได้) ในแท็บบันทึกรวม (ข้อมูลเก่าจาก Template Mint คัดลอกมาไว้แล้ว) ตรวจทั้งตอนพิมพ์และตอนกดบันทึก และมีระบบล็อกกันสองคนกดบันทึกพร้อมกัน
+- เช็กเลข DBD 13 หลักด้วยสูตร checksum เพื่อจับเลขที่พิมพ์ผิด
+- `company_id` ไล่เลขต่อกันทั้งทีม (1, 2, 3 … ใครบันทึกก่อนได้เลขก่อน) บันทึกใหม่ลงแถวถัดจากบันทึกล่าสุด แถวที่มีข้อมูลค้างอยู่บางช่อง (เช่น มีแค่เลข DBD) จะถูกข้ามไป ไม่เขียนทับ
+- เซฟร่างอัตโนมัติ รีเฟรชหน้าแล้วข้อมูลที่กรอกไว้ไม่หาย
 
-## Setup (once)
-1. Open the Google Sheet → **ส่วนขยาย (Extensions) → Apps Script**
-2. Delete the existing code and paste in all of `Code.gs`
-3. Edit the settings at the top of the file if needed:
-   - `OWNERS`: the 5 workers' names (Mint, Dream, Noey, Luksorn, frey)
-   - `LOGO_FOLDER_ID`: the ID of the Drive folder for logos (the part after `folders/` in the URL). Leave it empty to have a `Job Logos` folder created automatically
-4. Pick the `testSetup` function → **Run** → grant access (Sheets, Drive, external URLs)
+## ติดตั้ง (ทำครั้งเดียว)
+1. เปิด Google Sheet → **ส่วนขยาย → Apps Script**
+2. ลบโค้ดเดิมออก แล้ววางโค้ดทั้งหมดจาก `Code.gs`
+3. แก้ค่าที่ส่วนบนของไฟล์ถ้าต้องการ:
+   - `OWNERS`: ชื่อคนทำงาน 5 คน (Mint, Dream, Noey, Luksorn, frey)
+   - `LOGO_FOLDER_ID`: ID ของโฟลเดอร์ Drive ที่จะเก็บโลโก้ (ส่วนที่อยู่หลัง `folders/` ใน URL) ถ้าเว้นว่าง ระบบจะสร้างโฟลเดอร์ `Job Logos` ให้เอง
+4. เลือกฟังก์ชัน `testSetup` → กด **Run** → กดอนุญาตสิทธิ์ (Sheets, Drive, การเปิดลิงก์ภายนอก)
 5. **Deploy → New deployment → Web app**
    - Execute as: **Me**
    - Who has access: **Anyone**
-6. Copy the URL ending in `/exec` and put it in `index.html`:
+6. คัดลอก URL ที่ลงท้ายด้วย `/exec` มาใส่ใน `index.html`:
    ```js
    const SCRIPT_URL = "https://script.google.com/macros/s/xxxx/exec";
    ```
-7. Push to GitHub and open `https://<user>.github.io/bug-report888/mint/`
+7. Push ขึ้น GitHub แล้วเปิด `https://<user>.github.io/bug-report888/mint/`
 
-> If you edit `Code.gs` later: **Deploy → Manage deployments → ✏️ → Version: New version** (keeps the same URL)
+> ถ้าแก้ `Code.gs` ภายหลัง: **Deploy → Manage deployments → ✏️ → Version: New version** (URL เดิมยังใช้ได้)
 
-## Note
-- Some sites block automated reads (or have no JSON-LD) → fill in by hand as usual
+## หมายเหตุ
+- บางเว็บบล็อกการอ่านข้อมูลอัตโนมัติ (หรือไม่มี JSON-LD) ให้กรอกเองตามปกติ
