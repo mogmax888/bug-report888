@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Job Entry · Template Mint</title>
+<title>Job Entry · บันทึกรวม</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
 <style>
   :root{
@@ -287,7 +287,7 @@
 
   <div class="submitbar">
     <button type="button" class="btn ghost" id="btnReset">ล้างฟอร์ม</button>
-    <button type="submit" class="btn main" id="btnSubmit">💾 บันทึกลง Template Mint</button>
+    <button type="submit" class="btn main" id="btnSubmit">💾 บันทึกลงแท็บ บันทึกรวม</button>
   </div>
   <div class="errs" id="errs"></div>
   </form>
@@ -330,7 +330,7 @@ const configured = /^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
 
 const state = {
   owner: localStorage.getItem(LS_OWNER) || '',
-  owners: ['Mint', 'Dream', 'Noey', 'Luksorn', 'คนที่ 5'],
+  owners: ['Mint', 'Dream', 'Noey', 'Luksorn', 'frey'],
   target: 50, codes: null, single: {}, combos: {}, benefits: [], logo: null, logoUrl: '',
   dup: { dbd: [], link: [] }, stats: null
 };
@@ -694,7 +694,7 @@ form.addEventListener('submit', async e => {
     resetForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#link').focus();
   } catch (err) {
     toast('❌ ' + err.message, true); $('#errs').textContent = err.message;
-  } finally { btn.disabled = false; btn.innerHTML = '💾 บันทึกลง Template Mint'; }
+  } finally { btn.disabled = false; btn.innerHTML = '💾 บันทึกลงแท็บ บันทึกรวม'; }
 });
 
 // ---------- Stats ----------

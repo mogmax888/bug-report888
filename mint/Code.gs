@@ -4,15 +4,16 @@
  * วางไฟล์นี้ใน Apps Script ของ Google Sheet (ส่วนขยาย > Apps Script)
  * แล้ว Deploy เป็น Web app (Execute as: Me, Who has access: Anyone)
  *
- * คอลัมน์ใน TARGET_SHEET ต้องเรียงตาม COLUMNS ด้านล่าง ห้ามสลับ
+ * คอลัมน์ใน TARGET_SHEET ต้องเรียงตาม COLUMNS ด้านล่าง (เหมือน Template Mint) ห้ามสลับ
  */
 
 // ====== ตั้งค่า ======
-const TARGET_SHEET = 'Template Mint';
+// แท็บรวมที่ทุกคนบันทึกลงที่เดียวกัน (คัดลอกหัวคอลัมน์ / สี / dropdown มาจาก Template Mint)
+const TARGET_SHEET = 'บันทึกรวม';
 // แท็บที่ใช้ตรวจข้อมูลซ้ำ (ตรวจทุกแท็บในรายการนี้)
-const DUP_CHECK_SHEETS = ['Template Mint', 'Template Dream', 'Template Noey', 'Template Luksorn'];
+const DUP_CHECK_SHEETS = ['บันทึกรวม', 'Template Mint', 'Template Dream', 'Template Noey', 'Template Luksorn'];
 // รายชื่อคนทำงาน (ใส่ลงคอลัมน์ Owner)
-const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'คนที่ 5'];
+const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'frey'];
 // เป้าต่อคน (company_id นับ 1-50)
 const TARGET_PER_OWNER = 50;
 // โฟลเดอร์ Google Drive เก็บโลโก้ (ใส่ ID ของโฟลเดอร์ ถ้าว่างจะสร้าง "Job Logos" ให้อัตโนมัติ)
@@ -21,7 +22,7 @@ const LOGO_FOLDER_ID = '';
 const LOGO_LOG_SHEET = 'Logo Links';
 const CODE_SHEET = 'Code งาน';
 
-// ลำดับคอลัมน์ A..AD ตาม Template Mint — ห้ามสลับ
+// ลำดับคอลัมน์ A..AD ตาม Template Mint / บันทึกรวม — ห้ามสลับ
 const COLUMNS = [
   'company_id', 'title', 'job_type', 'category', 'work_style', 'province', 'salary_type',
   'salary_min', 'salary_max', 'hiring_count', 'work_detail', 'job_pr', 'work_time', 'holiday',

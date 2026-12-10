@@ -1,6 +1,6 @@
-# Job Entry → Google Sheet "Template Mint"
+# Job Entry → Google Sheet แท็บ "บันทึกรวม"
 
-The data-entry page for 5 people. No login: pick your name at the top and start.
+The data-entry page for 5 people. No login: pick your name at the top and start. Every entry goes to the same tab, `บันทึกรวม`, which has the same columns as `Template Mint`. The chosen name is remembered on each computer, so after saving or refreshing the page it doesn't need to be picked again.
 
 | File | What it does |
 |---|---|
@@ -8,12 +8,12 @@ The data-entry page for 5 people. No login: pick your name at the top and start.
 | `Code.gs` | The backend (Google Apps Script) that writes to the Sheet / checks for duplicates / uploads logos to Drive / auto-fills from a link |
 
 ## Features
-1. **Enter data**: matches columns A–AD of `Template Mint`. Order is fixed in `COLUMNS` in `Code.gs`, so no column gets shifted
+1. **Enter data**: writes to the `บันทึกรวม` tab, columns A–AD in the same order as `Template Mint`. Order is fixed in `COLUMNS` in `Code.gs`, so no column gets shifted
 2. **Pick from the dropdowns**: job_type / work_style / salary_type as buttons; category and province as a search box (type Thai or English). Lists are loaded straight from the `Code งาน` tab
 3. **Count totals**: the right-hand panel shows my count today, my total, progress toward 50, and the whole team's count
-4. **Upload a logo to Drive**: drag, drop, pick a file, or Ctrl+V to paste an image. Files are named `DBD_company.png`, and the link goes into a separate tab, `Logo Links` (so the Template Mint column order isn't touched)
+4. **Upload a logo to Drive**: drag, drop, pick a file, or Ctrl+V to paste an image. Files are named `DBD_company.png`, and the link goes into a separate tab, `Logo Links` (so the column order isn't touched)
 5. **Paste a link → auto-fill**: the "ดึงข้อมูล" (fetch) button reads the job page's data (JSON-LD JobPosting, used by JobThai, JobsDB, LinkedIn and others) and fills only the empty fields
-- **Duplicate check**: checks the **Link** (blocked) and the **DBD ID** (warning; tick a box if it's a different position at the same company) across the Template Mint / Dream / Noey / Luksorn tabs, both as you type and again when saving (with a lock so two people can't save at the same moment)
+- **Duplicate check**: checks the **Link** (blocked) and the **DBD ID** (warning; tick a box if it's a different position at the same company) across the บันทึกรวม, Template Mint / Dream / Noey / Luksorn tabs, both as you type and again when saving (with a lock so two people can't save at the same moment)
 - Checks the DBD ID's 13-digit checksum to catch typos
 - `company_id` = that Owner's running number (1, 2, 3 …), `วันที่ใส่ข้อมูล` (entry date) = today, and columns R–V (gray) are always left blank
 - Auto-saves a draft, so refreshing the page loses nothing
@@ -22,7 +22,7 @@ The data-entry page for 5 people. No login: pick your name at the top and start.
 1. Open the Google Sheet → **ส่วนขยาย (Extensions) → Apps Script**
 2. Delete the existing code and paste in all of `Code.gs`
 3. Edit the settings at the top of the file if needed:
-   - `OWNERS`: the 5 workers' names (currently `'คนที่ 5'` is a placeholder; change it to the real name)
+   - `OWNERS`: the 5 workers' names (Mint, Dream, Noey, Luksorn, frey)
    - `LOGO_FOLDER_ID`: the ID of the Drive folder for logos (the part after `folders/` in the URL). Leave it empty to have a `Job Logos` folder created automatically
 4. Pick the `testSetup` function → **Run** → grant access (Sheets, Drive, external URLs)
 5. **Deploy → New deployment → Web app**
