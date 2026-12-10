@@ -13,7 +13,7 @@ const TARGET_SHEET = 'บันทึกรวม';
 // แท็บที่ใช้ตรวจข้อมูลซ้ำ (ข้อมูลเก่าจาก Template Mint คัดลอกมาไว้ในบันทึกรวมแล้ว)
 const DUP_CHECK_SHEETS = ['บันทึกรวม'];
 // รายชื่อคนทำงาน (ใส่ลงคอลัมน์ Owner)
-const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'frey'];
+const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'Frey'];
 // เป้าต่อคน (แสดงเป็นแถบความคืบหน้า)
 const TARGET_PER_OWNER = 100;
 // โฟลเดอร์ Google Drive เก็บโลโก้ (ใส่ ID ของโฟลเดอร์ ถ้าว่างจะสร้าง "Job Logos" ให้อัตโนมัติ)
@@ -32,6 +32,8 @@ const COLUMNS = [
 ];
 // คอลัมน์ R-V (สีเทา) เว้นว่างเสมอ
 const ALWAYS_BLANK = ['application_deadline', 'notice_email', 'title_th', 'title_en', 'title_ja'];
+// รูปแบบวันที่ในคอลัมน์ วันที่ใส่ข้อมูล: วัน/เดือน/ปี (บันทึกเป็นวันที่จริง ไม่ใช่ข้อความ)
+const DATE_FORMAT = 'd/m/yyyy';
 
 // ====== Router ======
 function doGet(e) {
@@ -40,7 +42,8 @@ function doGet(e) {
     switch (p.action) {
       case 'init':  return json_({ ok: true, codes: getCodes_(), owners: OWNERS, target: TARGET_PER_OWNER, stats: getStats_() });
       case 'stats': return json_({ ok: true, stats: getStats_() });
-      case 'check': return json_({ ok: true, result: checkDuplicate_(p.dbd, p.link) });
+      case 'check': return json_({ ok: true, result: checkDuplicate_(p.dbd, p.link, p.exclude) });
+      case 'get':   return json_(getEntry_(p.id));
       case 'fetch': return json_({ ok: true, data: fetchJob_(p.url) });
       default:      return json_({ ok: true, msg: 'Mint Job Entry API' });
     }
@@ -53,6 +56,7 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents || '{}');
     if (body.action === 'submit') return json_(submit_(body));
+    if (body.action === 'update') return json_(update_(body));
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -95,7 +99,7 @@ function validDbd_(d) {
 }
 
 // ====== Duplicate check ======
-function checkDuplicate_(dbd, link) {
+function checkDuplicate_(dbd, link, excludeRow) {
   const d = normDbd_(dbd), l = normLink_(link);
   const res = { dbd: [], link: [] };
   if (!d && !l) return res;
@@ -108,6 +112,7 @@ function checkDuplicate_(dbd, link) {
     const vals = sh.getRange(2, 1, sh.getLastRow() - 1, COLUMNS.length).getDisplayValues();
     vals.forEach(function (r, i) {
       if (!String(r[iTitle]).trim() && !String(r[iOwner]).trim()) return; // แถวที่ยังไม่ได้บันทึกจริง
+      if (excludeRow && name === TARGET_SHEET && i + 2 === Number(excludeRow)) return; // แถวที่กำลังแก้ไขเอง
       const hit = { sheet: name, row: i + 2, title: r[iTitle], company: r[iCompany], owner: r[iOwner], date: r[iDate] };
       if (d && normDbd_(r[iDbd]) === d) res.dbd.push(hit);
       if (l && normLink_(r[iLink]) === l) res.link.push(hit);
@@ -197,12 +202,8 @@ function submit_(body) {
     rec.owner = owner;
     rec.entry_date = Utilities.formatDate(new Date(), tz, 'd/M/yyyy');
 
-    const row = COLUMNS.map(function (c) { return rec[c]; });
-    // เขียนแบบ text ทั้งแถว (กันเลข DBD / 0 นำหน้าหาย)
     const r = slot.row;
-    const range = sh.getRange(r, 1, 1, COLUMNS.length);
-    range.setNumberFormat('@');
-    range.setValues([row]);
+    writeRow_(sh, r, rec, todayDate_());
 
     // โลโก้
     let logo = null;
@@ -218,6 +219,91 @@ function submit_(body) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// เขียนทั้งแถวเป็น text (กันเลข DBD / 0 นำหน้าหาย) ยกเว้นวันที่ เขียนเป็นวันที่จริง รูปแบบ DATE_FORMAT
+function writeRow_(sh, r, rec, dateValue) {
+  const iDate = COLUMNS.indexOf('entry_date');
+  const row = COLUMNS.map(function (c) { return rec[c]; });
+  const range = sh.getRange(r, 1, 1, COLUMNS.length);
+  range.setNumberFormat('@');
+  range.setValues([row]);
+  const dc = sh.getRange(r, iDate + 1);
+  dc.setNumberFormat(DATE_FORMAT);
+  dc.setValue(dateValue);
+}
+// วันนี้ (เวลา 00:00 ตามเขตเวลาของสคริปต์)
+function todayDate_() {
+  const tz = Session.getScriptTimeZone();
+  const p = Utilities.formatDate(new Date(), tz, 'yyyy-M-d').split('-');
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+}
+
+// ====== แก้ไขรายการเดิม ======
+// หาแถวจาก company_id (คอลัมน์ A)
+function findRowById_(sh, id) {
+  id = String(id || '').trim();
+  if (!id || sh.getLastRow() < 2) return 0;
+  const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === id) return i + 2;
+  return 0;
+}
+function getEntry_(id) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(TARGET_SHEET);
+  const r = findRowById_(sh, id);
+  if (!r) return { ok: false, error: 'ไม่พบ company_id ' + id };
+  const vals = sh.getRange(r, 1, 1, COLUMNS.length).getDisplayValues()[0];
+  const data = {};
+  COLUMNS.forEach(function (c, i) { data[c] = vals[i]; });
+  if (!String(data.title).trim() && !String(data.owner).trim()) return { ok: false, error: 'company_id ' + id + ' ยังไม่มีข้อมูล' };
+  return { ok: true, row: r, data: data };
+}
+function update_(body) {
+  const f = body.data || {};
+  const id = String(body.id || '').trim();
+  if (!String(f.title || '').trim()) return { ok: false, error: 'กรุณากรอก title' };
+  if (!String(f.company || '').trim()) return { ok: false, error: 'กรุณากรอกชื่อบริษัท' };
+  const dbd = normDbd_(f.dbd_id);
+  if (dbd && !validDbd_(dbd)) return { ok: false, error: 'เลข DBD ไม่ถูกต้อง (ต้องเป็น 13 หลักและผ่าน checksum)' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(TARGET_SHEET);
+    const r = findRowById_(sh, id);
+    if (!r) return { ok: false, error: 'ไม่พบ company_id ' + id + ' ในชีต' };
+
+    const dup = checkDuplicate_(dbd, f.link, r);
+    if (dup.link.length) return { ok: false, duplicate: dup, error: 'ลิงก์นี้มีในแถวอื่นแล้ว' };
+    if (dup.dbd.length && !body.allowDbdDuplicate) return { ok: false, duplicate: dup, error: 'เลข DBD นี้มีในแถวอื่นแล้ว' };
+
+    // คงค่าเดิม: company_id, Owner, วันที่ใส่ข้อมูล
+    const old = sh.getRange(r, 1, 1, COLUMNS.length).getValues()[0];
+    const oldDisp = sh.getRange(r, 1, 1, COLUMNS.length).getDisplayValues()[0];
+    const rec = {};
+    COLUMNS.forEach(function (c) { rec[c] = f[c] == null ? '' : String(f[c]); });
+    ALWAYS_BLANK.forEach(function (c) { rec[c] = oldDisp[COLUMNS.indexOf(c)]; });
+    rec.company_id = oldDisp[0];
+    rec.owner = oldDisp[COLUMNS.indexOf('owner')] || String(f.owner || '');
+    rec.dbd_id = dbd;
+    const oldDate = old[COLUMNS.indexOf('entry_date')];
+    rec.entry_date = oldDisp[COLUMNS.indexOf('entry_date')];
+    writeRow_(sh, r, rec, oldDate instanceof Date ? oldDate : (parseDmy_(oldDate) || oldDate));
+
+    let logo = null;
+    try {
+      if (body.logo && body.logo.data) { logo = saveLogoBase64_(body.logo, rec); logLogo_(rec, logo); }
+    } catch (le) { logo = { error: String(le && le.message || le) }; }
+
+    return { ok: true, row: r, company_id: rec.company_id, logo: logo, stats: getStats_() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+// "11/12/2026" (วัน/เดือน/ปี) → Date
+function parseDmy_(s) {
+  const m = String(s || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
 }
 
 // ====== Logo → Google Drive ======
