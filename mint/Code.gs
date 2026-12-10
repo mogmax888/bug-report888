@@ -12,18 +12,9 @@
 const TARGET_SHEET = 'บันทึกรวม';
 // แท็บที่ใช้ตรวจข้อมูลซ้ำ (ข้อมูลเก่าจาก Template Mint คัดลอกมาไว้ในบันทึกรวมแล้ว)
 const DUP_CHECK_SHEETS = ['บันทึกรวม'];
-// ช่วง company_id ของแต่ละคน: บันทึกใหม่จะลงแถวว่างแถวแรกในช่วงของคนนั้น
-// (แถวที่ = company_id + 1 เพราะแถว 1 เป็นหัวคอลัมน์)
-const OWNER_BLOCKS = {
-  'Dream':   [1, 100],
-  'Noey':    [101, 200],
-  'Luksorn': [201, 300],
-  'Mint':    [301, 400],
-  'frey':    [401, 500]
-};
 // รายชื่อคนทำงาน (ใส่ลงคอลัมน์ Owner)
 const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'frey'];
-// เป้าต่อคน = ขนาดช่วงของแต่ละคน
+// เป้าต่อคน (แสดงเป็นแถบความคืบหน้า)
 const TARGET_PER_OWNER = 100;
 // โฟลเดอร์ Google Drive เก็บโลโก้ (ใส่ ID ของโฟลเดอร์ ถ้าว่างจะสร้าง "Job Logos" ให้อัตโนมัติ)
 const LOGO_FOLDER_ID = '';
@@ -116,6 +107,7 @@ function checkDuplicate_(dbd, link) {
     if (!sh || sh.getLastRow() < 2) return;
     const vals = sh.getRange(2, 1, sh.getLastRow() - 1, COLUMNS.length).getDisplayValues();
     vals.forEach(function (r, i) {
+      if (!String(r[iTitle]).trim() && !String(r[iOwner]).trim()) return; // แถวที่ยังไม่ได้บันทึกจริง
       const hit = { sheet: name, row: i + 2, title: r[iTitle], company: r[iCompany], owner: r[iOwner], date: r[iDate] };
       if (d && normDbd_(r[iDbd]) === d) res.dbd.push(hit);
       if (l && normLink_(r[iLink]) === l) res.link.push(hit);
@@ -147,45 +139,29 @@ function getStats_() {
     stats.byOwner[o].total++; stats.total++;
     if (isToday) { stats.byOwner[o].today++; stats.todayTotal++; }
   }
-  const slots = readSlots_(sh);
-  Object.keys(stats.byOwner).forEach(function (o) {
-    if (!OWNER_BLOCKS[o]) return;
-    const f = findSlot_(sh, o, slots);
-    stats.byOwner[o].nextId = f.error ? null : f.id;
-    stats.byOwner[o].range = OWNER_BLOCKS[o];
-  });
+  stats.nextId = findNextRow_(sh).id;
   return stats;
 }
 
-// ====== ช่องว่างของแต่ละคน ======
-// อ่านคอลัมน์ A (company_id), B (title), AB (Owner) แล้วหา company_id แรกในช่วงที่ยังว่าง
-function readSlots_(sh) {
-  const last = Math.max(sh.getLastRow(), 1);
+// ====== แถวถัดไป (ไล่ company_id ต่อกันทั้งทีม) ======
+// แถวที่มี title หรือ Owner = บันทึกแล้ว
+// บันทึกใหม่ลงแถวถัดจากบันทึกล่าสุด ข้ามแถวที่มีข้อมูลค้างอยู่ (เช่น มีแค่ DBD) เพื่อไม่เขียนทับ
+function findNextRow_(sh) {
+  const last = sh.getLastRow();
   const n = Math.max(last - 1, 0);
-  const map = {}; // company_id -> { row, used }
+  let lastUsed = 1, rows = [];
   if (n > 0) {
-    const ids = sh.getRange(2, 1, n, 2).getDisplayValues();
-    const owners = sh.getRange(2, COLUMNS.indexOf('owner') + 1, n, 1).getDisplayValues();
-    for (let i = 0; i < n; i++) {
-      const id = parseInt(String(ids[i][0]).trim(), 10);
-      if (!id || map[id]) continue;
-      map[id] = { row: i + 2, used: !!(String(ids[i][1]).trim() || String(owners[i][0]).trim()) };
-    }
+    rows = sh.getRange(2, 1, n, COLUMNS.length).getDisplayValues();
+    const iTitle = COLUMNS.indexOf('title'), iOwner = COLUMNS.indexOf('owner');
+    rows.forEach(function (r, i) { if (String(r[iTitle]).trim() || String(r[iOwner]).trim()) lastUsed = i + 2; });
   }
-  return { map: map, last: last };
-}
-function findSlot_(sh, owner, slots) {
-  const b = OWNER_BLOCKS[owner];
-  if (!b) return { error: 'ไม่พบช่วง company_id ของ ' + owner + ' (ตั้งใน OWNER_BLOCKS)' };
-  slots = slots || readSlots_(sh);
-  for (let id = b[0]; id <= b[1]; id++) {
-    const m = slots.map[id];
-    if (m) { if (!m.used) return { id: id, row: m.row }; continue; }
-    // ยังไม่มีแถวของเลขนี้ → ใช้แถว id+1 ถ้าว่างจริง
-    const row = id + 1;
-    if (row > slots.last || !String(sh.getRange(row, 1, 1, 2).getDisplayValues()[0].join('')).trim()) return { id: id, row: row };
+  for (let row = lastUsed + 1; ; row++) {
+    const r = rows[row - 2];
+    if (r && r.slice(1).join('').trim()) continue; // มีข้อมูลบางช่องอยู่แล้ว ข้าม
+    // company_id = เลขที่มีอยู่ในคอลัมน์ A ของแถวนั้น ถ้าไม่มีใช้ เลขแถว - 1
+    const id = r && String(r[0]).trim() ? String(r[0]).trim() : String(row - 1);
+    return { row: row, id: id };
   }
-  return { error: 'ช่วงของ ' + owner + ' (' + b[0] + '-' + b[1] + ') เต็มแล้ว ขยายช่วงได้ที่ OWNER_BLOCKS ใน Code.gs' };
 }
 
 // ====== Submit ======
@@ -210,9 +186,8 @@ function submit_(body) {
     const sh = ss.getSheetByName(TARGET_SHEET);
     const tz = Session.getScriptTimeZone();
 
-    // หาแถวว่างแถวแรกในช่วงของ Owner คนนี้
-    const slot = findSlot_(sh, owner);
-    if (slot.error) return { ok: false, error: slot.error };
+    // แถวถัดไปต่อจากบันทึกล่าสุด
+    const slot = findNextRow_(sh);
 
     const rec = {};
     COLUMNS.forEach(function (c) { rec[c] = f[c] == null ? '' : String(f[c]); });
