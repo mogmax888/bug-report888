@@ -13,7 +13,7 @@ const TARGET_SHEET = 'บันทึกรวม';
 // แท็บที่ใช้ตรวจข้อมูลซ้ำ (ข้อมูลเก่าจาก Template Mint คัดลอกมาไว้ในบันทึกรวมแล้ว)
 const DUP_CHECK_SHEETS = ['บันทึกรวม'];
 // รายชื่อคนทำงาน (ใส่ลงคอลัมน์ Owner)
-const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'Frey'];
+const OWNERS = ['Mint', 'Dream', 'Noey', 'Luksorn', 'jbnavi ซ้ำ'];
 // เป้าต่อคน (แสดงเป็นแถบความคืบหน้า)
 const TARGET_PER_OWNER = 100;
 // โฟลเดอร์ Google Drive เก็บโลโก้ (ใส่ ID ของโฟลเดอร์ ถ้าว่างจะสร้าง "Job Logos" ให้อัตโนมัติ)
