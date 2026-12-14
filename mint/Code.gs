@@ -23,6 +23,9 @@ const LOGO_LOG_SHEET = 'Logo Links';
 const CODE_SHEET = 'Code งาน';
 // แท็บรายชื่อบริษัทที่มีใน jbnavi แล้ว: A company, B DBD ID, C ชื่ออื่น, D ลิงก์ jbnavi
 const JBNAVI_SHEET = 'jbnavi';
+// แท็บบันทึกประวัติ: ทุกครั้งที่บันทึกใหม่หรือแก้ไขจากหน้าเว็บ
+const LOG_SHEET = 'Log';
+const LOG_HEADERS = ['เวลา', 'การทำงาน', 'ผู้ทำ', 'company_id', 'แถว', 'title', 'company', 'DBD ID', 'Link', 'ช่องที่แก้'];
 
 // ลำดับคอลัมน์ A..AD ตาม Template Mint / บันทึกรวม — ห้ามสลับ
 const COLUMNS = [
@@ -47,6 +50,7 @@ function doGet(e) {
       case 'check': return json_({ ok: true, result: checkDuplicate_(p.dbd, p.link, p.exclude) });
       case 'get':   return json_(getEntry_(p.id));
       case 'jbnavi': return json_({ ok: true, result: checkJbnavi_(p.company, p.dbd) });
+      case 'log':   return json_({ ok: true, log: readLog_(p.limit) });
       case 'fetch': return json_({ ok: true, data: fetchJob_(p.url) });
       default:      return json_({ ok: true, msg: 'Mint Job Entry API' });
     }
@@ -240,6 +244,7 @@ function submit_(body) {
 
     const r = slot.row;
     writeRow_(sh, r, rec, todayDate_());
+    log_('บันทึกใหม่', owner, rec, r, '');
 
     // โลโก้
     let logo = null;
@@ -325,6 +330,12 @@ function update_(body) {
     const oldDate = old[COLUMNS.indexOf('entry_date')];
     rec.entry_date = oldDisp[COLUMNS.indexOf('entry_date')];
     writeRow_(sh, r, rec, oldDate instanceof Date ? oldDate : (parseDmy_(oldDate) || oldDate));
+    const changed = COLUMNS.filter(function (c, i) {
+      if (c === 'entry_date' || c === 'company_id') return false;
+      const norm = function (v) { return String(v == null ? '' : v).replace(/\r/g, '').trim(); };
+      return norm(oldDisp[i]) !== norm(rec[c]);
+    });
+    log_('แก้ไข', String(f.owner || '').trim() || rec.owner, rec, r, changed.length ? changed.join(', ') : '(ไม่มีช่องที่เปลี่ยน)');
 
     let logo = null;
     try {
@@ -340,6 +351,44 @@ function update_(body) {
 function parseDmy_(s) {
   const m = String(s || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+}
+
+// ====== Log ======
+function logSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(LOG_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LOG_SHEET);
+    sh.getRange(1, 1, 1, LOG_HEADERS.length).setValues([LOG_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+// บันทึก 1 แถวลง Log (ถ้าบันทึก log ไม่สำเร็จ จะไม่ทำให้การบันทึกข้อมูลหลักล้ม)
+function log_(action, who, rec, row, changed) {
+  try {
+    const sh = logSheet_();
+    const r = sh.getLastRow() + 1;
+    const range = sh.getRange(r, 1, 1, LOG_HEADERS.length);
+    range.setNumberFormat('@');
+    range.setValues([[
+      Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'd/M/yyyy HH:mm:ss'),
+      action, who || '', rec.company_id || '', String(row || ''), rec.title || '', rec.company || '',
+      rec.dbd_id || '', rec.link || '', changed || ''
+    ]]);
+  } catch (e) {}
+}
+// อ่าน Log ล่าสุด (ใหม่สุดก่อน)
+function readLog_(limit) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(LOG_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const n = Math.min(Math.max(Number(limit) || 300, 1), 2000);
+  const last = sh.getLastRow();
+  const start = Math.max(2, last - n + 1);
+  const vals = sh.getRange(start, 1, last - start + 1, LOG_HEADERS.length).getDisplayValues();
+  return vals.reverse().map(function (r) {
+    return { time: r[0], action: r[1], who: r[2], id: r[3], row: r[4], title: r[5], company: r[6], dbd: r[7], link: r[8], changed: r[9] };
+  });
 }
 
 // ====== Logo → Google Drive ======
