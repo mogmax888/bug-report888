@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log · Job Entry</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📜</text></svg>">
+<style>
+  :root{--ink:#1B2333;--ink-2:#4A5468;--paper:#F6F4EE;--paper-2:#EDE9DE;--mint:#2FB487;--mint-soft:#E3F6EE;--blue-soft:#E8F0FE;--coral:#E85D4E;--line:rgba(27,35,51,.14)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Segoe UI',system-ui,-apple-system,'Noto Sans Thai',sans-serif;font-size:14px;line-height:1.45}
+  header{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--paper);padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-family:'Courier New',monospace;font-size:19px;margin:0}
+  header a{color:#7FE3BF;text-decoration:none;font-size:13.5px}
+  header .sp{flex:1}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  select,input{border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fff;color:var(--ink)}
+  input[type=search]{flex:1;min-width:200px}
+  .btn{border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+  .summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .summary div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
+  .summary b{font-family:'Courier New',monospace;font-size:17px;margin-right:4px}
+  .tbl{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{position:sticky;top:0;background:var(--paper-2);font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+  td.time{white-space:nowrap;font-family:'Courier New',monospace;font-size:12.5px}
+  td.id{font-family:'Courier New',monospace;font-weight:700}
+  .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+  .tag.new{background:var(--mint-soft);color:#13664a}
+  .tag.edit{background:var(--blue-soft);color:#1d3f7a}
+  td.changed{font-family:'Courier New',monospace;font-size:12px;color:var(--ink-2);max-width:260px}
+  td a{color:#1d3f7a}
+  .muted{color:var(--ink-2);opacity:.8;font-size:12.5px}
+  .empty{padding:30px;text-align:center;color:var(--ink-2)}
+  .err{color:var(--coral)}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📜 Log</h1>
+  <span class="muted" style="color:#cfd3dc">ประวัติการบันทึก / แก้ไขจากหน้าเว็บ</span>
+  <span class="sp"></span>
+  <a href="./">← กลับไปหน้ากรอกข้อมูล</a>
+</header>
+
+<div class="wrap">
+  <div class="bar">
+    <select id="fWho"><option value="">ทุกคน</option></select>
+    <select id="fAction"><option value="">ทุกการทำงาน</option><option>บันทึกใหม่</option><option>แก้ไข</option></select>
+    <select id="fDay"><option value="">ทุกวัน</option></select>
+    <input type="search" id="fText" placeholder="ค้นหา company_id, title, บริษัท, DBD, ลิงก์">
+    <button class="btn" id="btnReload">↻ โหลดใหม่</button>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>เวลา</th><th>การทำงาน</th><th>ผู้ทำ</th><th>company_id</th><th>title / company</th><th>DBD ID</th><th>ช่องที่แก้</th><th>ลิงก์</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="8" class="empty"><span class="spin"></span> กำลังโหลด…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="muted" id="updated"></p>
+</div>
+
+<script>
+// ใช้ URL เดียวกับ index.html
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwnelPcnI_sv-7RicDMqlUZB5aeiUnhiGWZVrSwK3LOi--Gr1ZrZ_xOtnRNX7FZV_1o5Q/exec";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let all = [];
+
+async function load() {
+  $('#btnReload').disabled = true;
+  try {
+    const r = await fetch(SCRIPT_URL + '?action=log&limit=1000');
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'error');
+    all = j.log || [];
+    fillFilters(); render();
+    $('#updated').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' · แสดงล่าสุดไม่เกิน 1,000 รายการ';
+  } catch (err) {
+    $('#rows').innerHTML = `<tr><td colspan="8" class="empty err">โหลด Log ไม่สำเร็จ: ${esc(err.message)}</td></tr>`;
+  } finally { $('#btnReload').disabled = false; }
+}
+function day(t) { return String(t || '').split(' ')[0]; }
+function fillFilters() {
+  const keep = (sel, values) => {
+    const cur = sel.value, first = sel.options[0].outerHTML;
+    sel.innerHTML = first + values.map(v => `<option>${esc(v)}</option>`).join('');
+    if (values.includes(cur)) sel.value = cur;
+  };
+  keep($('#fWho'), [...new Set(all.map(x => x.who).filter(Boolean))].sort());
+  keep($('#fDay'), [...new Set(all.map(x => day(x.time)).filter(Boolean))]);
+}
+function render() {
+  const who = $('#fWho').value, act = $('#fAction').value, d = $('#fDay').value, q = $('#fText').value.trim().toLowerCase();
+  const rows = all.filter(x => (!who || x.who === who) && (!act || x.action === act) && (!d || day(x.time) === d) &&
+    (!q || [x.id, x.title, x.company, x.dbd, x.link].join(' ').toLowerCase().includes(q)));
+  const nNew = rows.filter(x => x.action === 'บันทึกใหม่').length, nEdit = rows.filter(x => x.action === 'แก้ไข').length;
+  $('#summary').innerHTML = `<div><b>${rows.length}</b>รายการ</div><div><b>${nNew}</b>บันทึกใหม่</div><div><b>${nEdit}</b>แก้ไข</div>`;
+  $('#rows').innerHTML = rows.length ? rows.map(x => `<tr>
+    <td class="time">${esc(x.time)}</td>
+    <td><span class="tag ${x.action === 'แก้ไข' ? 'edit' : 'new'}">${esc(x.action)}</span></td>
+    <td>${esc(x.who)}</td>
+    <td class="id">${esc(x.id)}<div class="muted">แถว ${esc(x.row)}</div></td>
+    <td>${esc(x.title)}<div class="muted">${esc(x.company)}</div></td>
+    <td class="time">${esc(x.dbd)}</td>
+    <td class="changed">${esc(x.changed)}</td>
+    <td>${/^https?:\/\//i.test(x.link) ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">เปิด</a>` : ''}</td>
+  </tr>`).join('') : '<tr><td colspan="8" class="empty">ยังไม่มีรายการ</td></tr>';
+}
+['#fWho', '#fAction', '#fDay'].forEach(s => $(s).addEventListener('change', render));
+$('#fText').addEventListener('input', render);
+$('#btnReload').onclick = load;
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
