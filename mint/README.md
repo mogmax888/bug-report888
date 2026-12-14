@@ -29,7 +29,7 @@
 1. เปิด Google Sheet → **ส่วนขยาย → Apps Script**
 2. ลบโค้ดเดิมออก แล้ววางโค้ดทั้งหมดจาก `Code.gs`
 3. แก้ค่าที่ส่วนบนของไฟล์ถ้าต้องการ:
-   - `OWNERS`: ชื่อคนทำงาน 5 คน (Mint, Dream, Noey, Luksorn, Frey)
+   - `OWNERS`: ชื่อคนทำงาน 5 คน (Mint, Dream, Noey, Luksorn, jbnavi ซ้ำ)
    - `LOGO_FOLDER_ID`: ID ของโฟลเดอร์ Drive ที่จะเก็บโลโก้ (ส่วนที่อยู่หลัง `folders/` ใน URL) ถ้าเว้นว่าง ระบบจะสร้างโฟลเดอร์ `Job Logos` ให้เอง
 4. เลือกฟังก์ชัน `testSetup` → กด **Run** → กดอนุญาตสิทธิ์ (Sheets, Drive, การเปิดลิงก์ภายนอก)
 5. **Deploy → New deployment → Web app**
